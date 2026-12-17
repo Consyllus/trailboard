@@ -21561,7 +21561,7 @@ var StdioServerTransport = class {
 };
 
 // src/shared/version.ts
-var APP_VERSION = "1.1.0";
+var APP_VERSION = "1.1.1";
 var GITHUB_REPO = "Consyllus/trailboard";
 
 // src/server/core/env.ts
@@ -22629,7 +22629,7 @@ import fs4 from "node:fs";
 import os3 from "node:os";
 import path7 from "node:path";
 var CACHE_TTL_MS = 6 * 3600 * 1e3;
-var RELEASE_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+var RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=20`;
 var ALLOWED_URL_PREFIXES = [
   `https://github.com/${GITHUB_REPO}/`,
   `https://api.github.com/repos/${GITHUB_REPO}/`
@@ -22644,14 +22644,17 @@ function parseSemver(v) {
   const m = v.trim().replace(/^v/i, "").match(/^(\d+)\.(\d+)\.(\d+)/);
   return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
 }
-function isNewerVersion(latest, current) {
-  const a = parseSemver(latest);
-  const b = parseSemver(current);
-  if (!a || !b) return false;
+function compareSemver(a, b) {
+  const pa = parseSemver(a);
+  const pb = parseSemver(b);
+  if (!pa || !pb) return 0;
   for (let i = 0; i < 3; i++) {
-    if (a[i] !== b[i]) return a[i] > b[i];
+    if (pa[i] !== pb[i]) return pa[i] - pb[i];
   }
-  return false;
+  return 0;
+}
+function isNewerVersion(latest, current) {
+  return compareSemver(latest, current) > 0;
 }
 function readLocalVersion() {
   try {
@@ -22686,10 +22689,17 @@ function cleanReleaseNotes(raw) {
   }
   return items.join("\n");
 }
+function buildAggregatedNotes(missed) {
+  const sections = missed.map((r) => ({ version: r.version, text: cleanReleaseNotes(r.body || "") })).filter((s) => s.text.length > 0);
+  if (sections.length === 0) return "";
+  if (sections.length === 1) return sections[0].text;
+  return sections.map((s) => `v${s.version}
+${s.text}`).join("\n\n");
+}
 async function runCheck(currentVersion) {
   const checkedAt = (/* @__PURE__ */ new Date()).toISOString();
   try {
-    const res = await getBuffer(RELEASE_API, GH_HEADERS, 12e3);
+    const res = await getBuffer(RELEASES_API, GH_HEADERS, 12e3);
     if (res.status === 404) {
       const info2 = { currentVersion, latestVersion: currentVersion, hasUpdate: false, checkedAt };
       cached2 = { at: Date.now(), info: info2 };
@@ -22698,18 +22708,25 @@ async function runCheck(currentVersion) {
     if (res.status < 200 || res.status >= 300) {
       throw new Error(`GitHub API \u8FD4\u56DE HTTP ${res.status}`);
     }
-    const data = JSON.parse(res.body.toString("utf8"));
-    const latestVersion = String(data.tag_name || "").replace(/^v/i, "") || currentVersion;
-    const assets = Array.isArray(data.assets) ? data.assets : [];
+    const raw = JSON.parse(res.body.toString("utf8"));
+    const official = (Array.isArray(raw) ? raw : []).filter((r) => !r.draft && !r.prerelease && parseSemver(String(r.tag_name || ""))).map((r) => ({ ...r, version: String(r.tag_name || "").replace(/^v/i, "") })).sort((a, b) => compareSemver(b.version, a.version));
+    if (official.length === 0) {
+      const info2 = { currentVersion, latestVersion: currentVersion, hasUpdate: false, checkedAt };
+      cached2 = { at: Date.now(), info: info2 };
+      return info2;
+    }
+    const latest = official[0];
+    const missed = official.filter((r) => isNewerVersion(r.version, currentVersion));
+    const assets = Array.isArray(latest.assets) ? latest.assets : [];
     const zipAsset = assets.find((a) => /^trailboard-v.*\.zip$/i.test(a.name));
     const shaAsset = assets.find((a) => a.name === "SHA256SUMS.txt");
     const info = {
       currentVersion,
-      latestVersion,
-      hasUpdate: isNewerVersion(latestVersion, currentVersion),
-      notes: cleanReleaseNotes(data.body || ""),
-      releaseUrl: data.html_url || `https://github.com/${GITHUB_REPO}/releases`,
-      assetUrl: zipAsset?.browser_download_url || data.zipball_url,
+      latestVersion: latest.version,
+      hasUpdate: missed.length > 0,
+      notes: buildAggregatedNotes(missed),
+      releaseUrl: latest.html_url || `https://github.com/${GITHUB_REPO}/releases`,
+      assetUrl: zipAsset?.browser_download_url || latest.zipball_url,
       sha256Url: shaAsset?.browser_download_url,
       checkedAt
     };

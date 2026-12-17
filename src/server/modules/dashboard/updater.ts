@@ -10,7 +10,7 @@ import { UserError } from '../../core/result.js';
 import { resolvePluginRoot } from './guides.js';
 
 const CACHE_TTL_MS = 6 * 3600 * 1000;
-const RELEASE_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+const RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=20`;
 const ALLOWED_URL_PREFIXES = [
   `https://github.com/${GITHUB_REPO}/`,
   `https://api.github.com/repos/${GITHUB_REPO}/`,
@@ -28,14 +28,18 @@ export function parseSemver(v: string): [number, number, number] | null {
   return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
 }
 
-export function isNewerVersion(latest: string, current: string): boolean {
-  const a = parseSemver(latest);
-  const b = parseSemver(current);
-  if (!a || !b) return false;
+export function compareSemver(a: string, b: string): number {
+  const pa = parseSemver(a);
+  const pb = parseSemver(b);
+  if (!pa || !pb) return 0;
   for (let i = 0; i < 3; i++) {
-    if (a[i] !== b[i]) return a[i] > b[i];
+    if (pa[i] !== pb[i]) return pa[i] - pb[i];
   }
-  return false;
+  return 0;
+}
+
+export function isNewerVersion(latest: string, current: string): boolean {
+  return compareSemver(latest, current) > 0;
 }
 
 function readLocalVersion(): string {
@@ -84,10 +88,30 @@ export function cleanReleaseNotes(raw: string): string {
   return items.join('\n');
 }
 
+interface GitHubRelease {
+  tag_name?: string;
+  body?: string;
+  html_url?: string;
+  zipball_url?: string;
+  draft?: boolean;
+  prerelease?: boolean;
+  assets?: Array<{ name: string; browser_download_url: string }>;
+}
+
+/** 汇总中间所有未安装版本的纯文本条目（仅 1 个版本时直接列条目，多个版本按新→旧分组） */
+export function buildAggregatedNotes(missed: Array<{ version: string; body?: string }>): string {
+  const sections = missed
+    .map((r) => ({ version: r.version, text: cleanReleaseNotes(r.body || '') }))
+    .filter((s) => s.text.length > 0);
+  if (sections.length === 0) return '';
+  if (sections.length === 1) return sections[0].text;
+  return sections.map((s) => `v${s.version}\n${s.text}`).join('\n\n');
+}
+
 async function runCheck(currentVersion: string): Promise<UpdateInfo> {
   const checkedAt = new Date().toISOString();
   try {
-    const res = await getBuffer(RELEASE_API, GH_HEADERS, 12000);
+    const res = await getBuffer(RELEASES_API, GH_HEADERS, 12000);
     if (res.status === 404) {
       const info: UpdateInfo = { currentVersion, latestVersion: currentVersion, hasUpdate: false, checkedAt };
       cached = { at: Date.now(), info };
@@ -96,24 +120,30 @@ async function runCheck(currentVersion: string): Promise<UpdateInfo> {
     if (res.status < 200 || res.status >= 300) {
       throw new Error(`GitHub API 返回 HTTP ${res.status}`);
     }
-    const data = JSON.parse(res.body.toString('utf8')) as {
-      tag_name?: string;
-      body?: string;
-      html_url?: string;
-      zipball_url?: string;
-      assets?: Array<{ name: string; browser_download_url: string }>;
-    };
-    const latestVersion = String(data.tag_name || '').replace(/^v/i, '') || currentVersion;
-    const assets = Array.isArray(data.assets) ? data.assets : [];
+    const raw = JSON.parse(res.body.toString('utf8')) as GitHubRelease[];
+    const official = (Array.isArray(raw) ? raw : [])
+      .filter((r) => !r.draft && !r.prerelease && parseSemver(String(r.tag_name || '')))
+      .map((r) => ({ ...r, version: String(r.tag_name || '').replace(/^v/i, '') }))
+      .sort((a, b) => compareSemver(b.version, a.version));
+
+    if (official.length === 0) {
+      const info: UpdateInfo = { currentVersion, latestVersion: currentVersion, hasUpdate: false, checkedAt };
+      cached = { at: Date.now(), info };
+      return info;
+    }
+
+    const latest = official[0];
+    const missed = official.filter((r) => isNewerVersion(r.version, currentVersion));
+    const assets = Array.isArray(latest.assets) ? latest.assets : [];
     const zipAsset = assets.find((a) => /^trailboard-v.*\.zip$/i.test(a.name));
     const shaAsset = assets.find((a) => a.name === 'SHA256SUMS.txt');
     const info: UpdateInfo = {
       currentVersion,
-      latestVersion,
-      hasUpdate: isNewerVersion(latestVersion, currentVersion),
-      notes: cleanReleaseNotes(data.body || ''),
-      releaseUrl: data.html_url || `https://github.com/${GITHUB_REPO}/releases`,
-      assetUrl: zipAsset?.browser_download_url || data.zipball_url,
+      latestVersion: latest.version,
+      hasUpdate: missed.length > 0,
+      notes: buildAggregatedNotes(missed),
+      releaseUrl: latest.html_url || `https://github.com/${GITHUB_REPO}/releases`,
+      assetUrl: zipAsset?.browser_download_url || latest.zipball_url,
       sha256Url: shaAsset?.browser_download_url,
       checkedAt,
     };
