@@ -61,6 +61,20 @@ export async function checkForUpdate(force = false): Promise<UpdateInfo> {
   return inflight;
 }
 
+/** 清洗 release-please 日志：去掉 **scope:** 前缀和行尾 commit 哈希链接，保留清爽中文列表 */
+export function cleanReleaseNotes(raw: string): string {
+  return raw
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) =>
+      line
+        .replace(/^(\s*[-*]\s+)\*\*[^*]+:\*\*\s*/u, '$1')
+        .replace(/\s*\(\[[0-9a-f]{7,}\]\([^)]+\)\)\s*$/i, '')
+    )
+    .join('\n')
+    .trim();
+}
+
 async function runCheck(currentVersion: string): Promise<UpdateInfo> {
   const checkedAt = new Date().toISOString();
   try {
@@ -88,7 +102,7 @@ async function runCheck(currentVersion: string): Promise<UpdateInfo> {
       currentVersion,
       latestVersion,
       hasUpdate: isNewerVersion(latestVersion, currentVersion),
-      notes: (data.body || '').trim(),
+      notes: cleanReleaseNotes(data.body || ''),
       releaseUrl: data.html_url || `https://github.com/${GITHUB_REPO}/releases`,
       assetUrl: zipAsset?.browser_download_url || data.zipball_url,
       sha256Url: shaAsset?.browser_download_url,

@@ -22671,6 +22671,11 @@ async function checkForUpdate(force = false) {
   });
   return inflight;
 }
+function cleanReleaseNotes(raw) {
+  return raw.replace(/\r\n/g, "\n").split("\n").map(
+    (line) => line.replace(/^(\s*[-*]\s+)\*\*[^*]+:\*\*\s*/u, "$1").replace(/\s*\(\[[0-9a-f]{7,}\]\([^)]+\)\)\s*$/i, "")
+  ).join("\n").trim();
+}
 async function runCheck(currentVersion) {
   const checkedAt = (/* @__PURE__ */ new Date()).toISOString();
   try {
@@ -22692,7 +22697,7 @@ async function runCheck(currentVersion) {
       currentVersion,
       latestVersion,
       hasUpdate: isNewerVersion(latestVersion, currentVersion),
-      notes: (data.body || "").trim(),
+      notes: cleanReleaseNotes(data.body || ""),
       releaseUrl: data.html_url || `https://github.com/${GITHUB_REPO}/releases`,
       assetUrl: zipAsset?.browser_download_url || data.zipball_url,
       sha256Url: shaAsset?.browser_download_url,
