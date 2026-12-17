@@ -1,7 +1,7 @@
 {
   "name": "trailboard",
   "displayName": "Trailboard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Agent-driven, shareable project board for Google Antigravity — personal zones (正在跟进 / 搁置中 / 归档区), Markdown docs as source of truth, Agent-maintained timeline, per-project invite sharing, and toggleable Conversations & Shared Quota Calendar modules.",
   "author": {
     "name": "FalsenJing",
