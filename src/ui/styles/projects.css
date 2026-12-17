@@ -1,0 +1,369 @@
+/* 项目模块：看板、卡片、文档、时间线、详情页 */
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.board-actions {
+  display: flex;
+  gap: 6px;
+}
+.board-actions .btn {
+  padding: 3px 9px;
+  font-size: 12px;
+}
+
+.zone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.zone + .zone {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.zone-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: none;
+  padding: 0;
+  font-weight: 650;
+  cursor: pointer;
+  text-align: left;
+}
+.caret {
+  width: 10px;
+  color: var(--fg-3);
+}
+.zone-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.project-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.project-card.zone-archived {
+  opacity: 0.72;
+}
+.card-title {
+  border: none;
+  background: none;
+  padding: 0;
+  font-weight: 650;
+  font-size: 13.5px;
+  cursor: pointer;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.card-title:hover {
+  text-decoration: underline;
+}
+.running {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.running-text {
+  color: var(--ok);
+}
+
+/* 文档行 */
+.doc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-2);
+  cursor: pointer;
+  text-align: left;
+}
+.doc-row:hover {
+  border-color: var(--line-2);
+}
+.doc-row.missing {
+  cursor: default;
+  background: none;
+  border-style: dashed;
+}
+.doc-row.conflict .doc-name {
+  color: var(--warn);
+}
+.doc-icon {
+  color: var(--fg-3);
+  font-size: 11px;
+}
+.doc-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.doc-open {
+  visibility: hidden;
+}
+.doc-row:hover .doc-open,
+.project-card .doc-open {
+  visibility: visible;
+}
+.doc-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.doc-list .doc-row {
+  border: none;
+  border-radius: 0;
+  background: none;
+  border-top: 1px solid var(--line);
+}
+.doc-list .doc-row:first-child {
+  border-top: none;
+}
+.doc-list .doc-row:hover {
+  background: var(--bg-2);
+}
+.doc-list .doc-row.pinned {
+  background: var(--bg-2);
+}
+.doc-group {
+  padding: 4px 9px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-2);
+}
+.empty-box {
+  padding: 12px;
+  border-style: dashed;
+}
+
+/* 时间线 */
+.tl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tl-item {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0 3px 16px;
+  font-size: 12.5px;
+}
+.tl-item::before {
+  content: '';
+  position: absolute;
+  left: 3.5px;
+  top: 14px;
+  bottom: -7px;
+  width: 1px;
+  background: var(--line-2);
+}
+.tl-item:last-child::before {
+  display: none;
+}
+.tl-dot {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--fg-3);
+  background: var(--bg);
+}
+.tl-date {
+  flex-shrink: 0;
+  font-size: 11.5px;
+}
+.tl-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 8fr);
+  column-gap: 8px;
+  align-items: baseline;
+}
+.tl-author {
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.tl-desc {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.tl-text {
+  word-break: break-word;
+}
+.tl-doc {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 11px;
+  color: var(--fg-3);
+}
+.tl-empty {
+  padding-left: 2px;
+}
+.tl-scroll {
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 6px;
+  overscroll-behavior: contain;
+}
+.tl-scroll.tall {
+  max-height: 420px;
+}
+.tl-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.tl-scroll::-webkit-scrollbar-thumb {
+  background: var(--line-2);
+  border-radius: 4px;
+}
+.tl.expanded .tl-scroll,
+.tl.full .tl-scroll {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.tl-day + .tl-day {
+  margin-top: 8px;
+}
+.tl-day-label {
+  font-size: 11px;
+  margin-bottom: 2px;
+}
+.tl-collapse {
+  align-self: center;
+}
+.tl-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+}
+
+/* 详情页 */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.detail-top {
+  display: flex;
+  align-items: center;
+}
+.detail-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.detail-title h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.path-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 650;
+  margin-bottom: 2px;
+}
+.member-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.member {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+}
+.member-seen {
+  margin-left: auto;
+}
+.conv-mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.conv-mini {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.conv-mini-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 分享 / 垃圾箱 */
+.invite-row {
+  display: flex;
+  gap: 6px;
+}
+.trash-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.trash-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.trash-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}

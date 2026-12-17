@@ -1,0 +1,172 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import type { App } from '@modelcontextprotocol/ext-apps';
+import type { DashboardSnapshot } from '../shared/snapshot.js';
+import { DashboardProvider, type DashboardContextValue, type Route } from './core/context.js';
+import { applyHostContext, createHostApp, makeToolCaller, openFileInHost } from './core/host-bridge.js';
+import { ProjectDetail } from './modules/projects/ProjectDetail.js';
+import { moduleIdForView, UI_MODULES } from './modules/registry.js';
+
+type RefreshOpts = Parameters<DashboardContextValue['refresh']>[0];
+const SLICE_KEYS = ['projects', 'conversations', 'calendar'] as const;
+
+function routeFromSnapshot(s: DashboardSnapshot): Route | null {
+  if (s.view === 'project' && s.focusProjectId) return { name: 'project', projectId: s.focusProjectId };
+  if (s.view && s.view !== 'board') return { name: 'module', moduleId: moduleIdForView(s.view) };
+  if (s.view === 'board') return { name: 'board' };
+  return null;
+}
+
+export const DashboardApp: React.FC = () => {
+  const appRef = useRef<App | null>(null);
+  const [connected, setConnected] = useState(false);
+  const [snapshot, setSnapshot] = useState<DashboardSnapshot | null>(null);
+  const [route, setRoute] = useState<Route>({ name: 'board' });
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const toastTimer = useRef<number | null>(null);
+  const rangeRef = useRef<{ rangeStart?: string; rangeEnd?: string }>({});
+
+  const toast = useCallback((msg: string) => {
+    setToastMsg(msg);
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToastMsg(null), 2600);
+  }, []);
+
+  const call: DashboardContextValue['callTool'] = useCallback(
+    (name, args) => makeToolCaller(appRef.current)(name, args),
+    []
+  );
+
+  const refresh = useCallback(
+    async (opts: RefreshOpts = {}) => {
+      if (opts.rangeStart) rangeRef.current = { rangeStart: opts.rangeStart, rangeEnd: opts.rangeEnd };
+      const data = await makeToolCaller(appRef.current)<DashboardSnapshot>('app_get_snapshot', {
+        ...rangeRef.current,
+        ...(opts.only ? { only: opts.only } : {}),
+        refreshRemote: Boolean(opts.remote),
+      });
+      if (!data) return;
+      setSnapshot((prev) => {
+        if (!prev || !opts.only) return data;
+        const next: DashboardSnapshot = { ...prev, settings: data.settings, generatedAt: data.generatedAt };
+        for (const key of SLICE_KEYS) {
+          if (opts.only.includes(key)) (next as any)[key] = (data as any)[key];
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  const openDoc = useCallback(
+    async (uri: string, absPath: string) => {
+      if (await openFileInHost(appRef.current, uri)) return;
+      try {
+        await navigator.clipboard.writeText(absPath);
+        toast('宿主无法直接打开该文件，路径已复制');
+      } catch {
+        toast(`宿主无法直接打开：${absPath}`);
+      }
+    },
+    [toast]
+  );
+
+  // 连接宿主（先注册回调再 connect）
+  useEffect(() => {
+    let disposed = false;
+    const app = createHostApp();
+    appRef.current = app;
+    app.ontoolresult = (result) => {
+      const sc = result?.structuredContent as DashboardSnapshot | undefined;
+      if (disposed || !sc?.projects || !sc.settings) return;
+      setSnapshot(sc);
+      const r = routeFromSnapshot(sc);
+      if (r) setRoute(r);
+    };
+    app.onhostcontextchanged = (ctx) => applyHostContext(ctx as any);
+    app
+      .connect()
+      .then(() => {
+        if (disposed) return;
+        setConnected(true);
+        applyHostContext(app.getHostContext() as any);
+        setTimeout(() => {
+          if (!disposed) setSnapshot((cur) => (cur ? cur : (void refresh({ remote: true }), cur)));
+        }, 350);
+      })
+      .catch(() => undefined);
+    return () => {
+      disposed = true;
+    };
+  }, [refresh]);
+
+  // 后台轮询：本地数据每个周期刷新，远端（协作后端 / 日历）每 4 个周期
+  const interval = Math.max(5, snapshot?.settings.autoRefreshSeconds || 15);
+  useEffect(() => {
+    if (!connected) return;
+    let tick = 0;
+    const timer = window.setInterval(() => {
+      tick += 1;
+      void refresh({ remote: tick % 4 === 0 }).catch(() => undefined);
+    }, interval * 1000);
+    return () => window.clearInterval(timer);
+  }, [connected, interval, refresh]);
+
+  if (!snapshot) {
+    return <div className="loading mono muted">正在加载 Trailboard…</div>;
+  }
+
+  const modules = UI_MODULES.filter((m) => m.isEnabled(snapshot));
+  const activeId = route.name === 'module' ? route.moduleId : 'board';
+  const active = modules.find((m) => m.id === activeId) || modules[0];
+
+  const ctx: DashboardContextValue = {
+    snapshot,
+    callTool: call,
+    refresh,
+    patchSnapshot: (fn) => setSnapshot((s) => (s ? fn(s) : s)),
+    toast,
+    openDoc,
+    route,
+    navigate: setRoute,
+  };
+
+  return (
+    <DashboardProvider value={ctx}>
+      <div className="shell">
+        <header className="topbar">
+          <span className="brand">Trailboard</span>
+          <span className="spacer" />
+          <button
+            className="link-btn muted small"
+            disabled={syncing}
+            title="立即同步共享项目和日历"
+            onClick={async () => {
+              setSyncing(true);
+              await refresh({ remote: true });
+              setSyncing(false);
+            }}
+          >
+            {syncing ? '同步中…' : '↻ 同步'}
+          </button>
+        </header>
+        <nav className="nav">
+          {modules.map((m) => (
+            <button
+              key={m.id}
+              className={`nav-tab ${m.id === active.id ? 'active' : ''}`}
+              onClick={() => setRoute(m.id === 'board' ? { name: 'board' } : { name: 'module', moduleId: m.id })}
+            >
+              {m.label}
+              {m.badge?.(snapshot) && <span className="nav-badge">{m.badge(snapshot)}</span>}
+            </button>
+          ))}
+        </nav>
+        <main className="main">
+          {route.name === 'project' ? <ProjectDetail projectId={route.projectId} /> : <active.View />}
+        </main>
+        {toastMsg && <div className="toast">{toastMsg}</div>}
+      </div>
+    </DashboardProvider>
+  );
+};

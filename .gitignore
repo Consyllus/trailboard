@@ -1,0 +1,11 @@
+# Dependencies & logs
+node_modules/
+*.log
+*.tmp
+
+# Local runtime state
+.data/
+
+# OS metadata
+.DS_Store
+Thumbs.db

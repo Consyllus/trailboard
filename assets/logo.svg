@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect x="10" y="10" width="108" height="108" rx="22" fill="#111111" stroke="#3a3a3a" stroke-width="3"/>
+  <!-- Doc header pill -->
+  <rect x="28" y="30" width="72" height="18" rx="5" fill="#1e1e1e" stroke="#4a4a4a" stroke-width="2"/>
+  <rect x="36" y="37" width="38" height="4" rx="2" fill="#ededed"/>
+  <path d="M84 42l7-7m0 0h-5m5 0v5" fill="none" stroke="#9e9e9e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Timeline vertical line -->
+  <line x1="38" y1="62" x2="38" y2="96" stroke="#4a4a4a" stroke-width="2"/>
+  <!-- Timeline nodes & lines -->
+  <circle cx="38" cy="64" r="4.5" fill="#111111" stroke="#ededed" stroke-width="2"/>
+  <rect x="50" y="61" width="46" height="5" rx="2.5" fill="#ededed"/>
+  <circle cx="38" cy="80" r="4.5" fill="#111111" stroke="#9e9e9e" stroke-width="2"/>
+  <rect x="50" y="77" width="34" height="5" rx="2.5" fill="#9e9e9e"/>
+  <circle cx="38" cy="96" r="4.5" fill="#111111" stroke="#6e6e6e" stroke-width="2"/>
+  <rect x="50" y="93" width="40" height="5" rx="2.5" fill="#6e6e6e"/>
+</svg>
