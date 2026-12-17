@@ -7,20 +7,16 @@ const COMPACT_COUNT = 3;
 const EXPANDED_DAYS = 5;
 
 const AuthorLabel: React.FC<{ author: string; manual?: boolean }> = ({ author, manual }) => {
-  const parts = author.split('·');
+  const sep = author.indexOf('·');
+  const name = sep === -1 ? author : author.slice(0, sep);
+  const host = sep === -1 ? '' : author.slice(sep + 1);
   return (
-    <span className="mono muted tl-author" title={author}>
-      {parts.map((part, i) => (
-        <React.Fragment key={i}>
-          {i > 0 && (
-            <>
-              ·<wbr />
-            </>
-          )}
-          {part}
-        </React.Fragment>
-      ))}
-      {manual && <span title="手动记录"> ✎</span>}
+    <span className="tl-author" title={author}>
+      <span className="tl-author-name">
+        {name}
+        {manual && <span title="手动记录"> ✎</span>}
+      </span>
+      {host && <span className="mono tl-author-host">{host}</span>}
     </span>
   );
 };
@@ -52,7 +48,7 @@ const EntryLine: React.FC<{ entry: TimelineEntry; project: ProjectView; showDate
                 title={doc ? `打开 ${d}` : `${d}（文件不存在）`}
                 onClick={() => doc && openDoc(doc.uri, doc.absPath)}
               >
-                → {d}
+                {d}
               </button>
             );
           })}
