@@ -1,0 +1,127 @@
+name: Trailboard CI & Release
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Verify Typecheck & Build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & build all bundles
+        run: npm run typecheck && npm run build
+
+  release-please:
+    name: Release Please (PR & Tag Orchestrator)
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: release-please-main
+      cancel-in-progress: false
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - name: Run Google Release Please
+        id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  package-release:
+    name: Package Clean Plugin Bundle & Upload to Release
+    needs:
+      - verify
+      - release-please
+    if: >-
+      always() &&
+      needs.verify.result == 'success' &&
+      (needs.release-please.outputs.release_created == 'true' ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout immutable release tag or main
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name || github.ref }}
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies & build fresh release bundle
+        run: npm ci && npm run typecheck && npm run build
+
+      - name: Stage clean plugin zip (without .git or src) & SHA256SUMS.txt
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RP_TAG: ${{ needs.release-please.outputs.tag_name }}
+          RP_VER: ${{ needs.release-please.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -n "${RP_VER}" ]; then
+            VER="${RP_VER}"
+            TAG="${RP_TAG}"
+          else
+            VER=$(node -p "require('./package.json').version" | tr -d '\r\n')
+            TAG="v${VER}"
+          fi
+
+          STAGE="release-stage/trailboard"
+          mkdir -p "${STAGE}/dist" "${STAGE}/assets" "${STAGE}/skills/trailboard" "${STAGE}/apps-script" release-out
+          cp plugin.json mcp_config.json README.md LICENSE "${STAGE}/"
+          [ -f CHANGELOG.md ] && cp CHANGELOG.md "${STAGE}/"
+          cp dist/server.mjs dist/index.html "${STAGE}/dist/"
+          cp assets/logo.svg "${STAGE}/assets/"
+          cp skills/trailboard/SKILL.md "${STAGE}/skills/trailboard/"
+          cp apps-script/Code.gs apps-script/DEPLOY_GUIDE.md "${STAGE}/apps-script/"
+
+          ZIP_NAME="trailboard-v${VER}.zip"
+          (cd "${STAGE}" && zip -r "../../release-out/${ZIP_NAME}" .)
+          (cd release-out && sha256sum "${ZIP_NAME}" > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+          if ! gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release create "${TAG}" --target "${GITHUB_SHA}" --title "${TAG}" --generate-notes
+          fi
+          gh release upload "${TAG}" "release-out/${ZIP_NAME}" "release-out/SHA256SUMS.txt" --clobber
