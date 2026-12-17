@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { App } from '@modelcontextprotocol/ext-apps';
 import type { DashboardSnapshot } from '../shared/snapshot.js';
 import { DashboardProvider, type DashboardContextValue, type Route } from './core/context.js';
-import { applyHostContext, createHostApp, makeToolCaller, openFileInHost } from './core/host-bridge.js';
+import { applyHostContext, createHostApp, makeToolCaller, openExternalLink, openFileInHost } from './core/host-bridge.js';
 import { UpdateModal } from './core/UpdateModal.js';
 import { ProjectDetail } from './modules/projects/ProjectDetail.js';
 import { moduleIdForView, UI_MODULES } from './modules/registry.js';
@@ -73,6 +73,19 @@ export const DashboardApp: React.FC = () => {
     [toast]
   );
 
+  const openExternal = useCallback(
+    async (url: string) => {
+      if (await openExternalLink(appRef.current, url)) return;
+      try {
+        await navigator.clipboard.writeText(url);
+        toast('链接已复制到剪贴板');
+      } catch {
+        toast(url);
+      }
+    },
+    [toast]
+  );
+
   // 连接宿主（先注册回调再 connect）
   useEffect(() => {
     let disposed = false;
@@ -129,6 +142,7 @@ export const DashboardApp: React.FC = () => {
     patchSnapshot: (fn) => setSnapshot((s) => (s ? fn(s) : s)),
     toast,
     openDoc,
+    openExternal,
     route,
     navigate: setRoute,
   };

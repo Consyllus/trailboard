@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { SettingsStore } from '../../core/settings-store.js';
 import type { ModuleTools } from '../../core/tool-registry.js';
+import { resolveMemberName } from '../../core/env.js';
 import { ok } from '../../core/result.js';
 import type { CalendarAdapter } from './adapters/types.js';
 
@@ -63,7 +64,7 @@ export function registerCalendarTools(tools: ModuleTools, settings: SettingsStor
       const s = settings.get();
       const res = await adapter().createEvent({
         ...args,
-        memberName: args.memberName || s.memberName,
+        memberName: args.memberName || resolveMemberName(s.memberName),
         memberColor: args.memberColor || s.memberColor,
         tier: args.tier || s.calendar.defaultTier,
       });

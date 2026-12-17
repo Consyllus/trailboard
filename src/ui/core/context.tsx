@@ -12,6 +12,7 @@ export interface DashboardContextValue {
   patchSnapshot: (fn: (s: DashboardSnapshot) => DashboardSnapshot) => void;
   toast: (msg: string) => void;
   openDoc: (uri: string, absPath: string) => Promise<void>;
+  openExternal: (url: string) => Promise<void>;
   route: Route;
   navigate: (r: Route) => void;
 }

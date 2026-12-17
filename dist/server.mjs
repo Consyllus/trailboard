@@ -21561,7 +21561,7 @@ var StdioServerTransport = class {
 };
 
 // src/shared/version.ts
-var APP_VERSION = "1.0.0";
+var APP_VERSION = "1.1.0";
 var GITHUB_REPO = "Consyllus/trailboard";
 
 // src/server/core/env.ts
@@ -21606,10 +21606,12 @@ function normalizeAgentName(clientName) {
   if (low.includes("codex")) return "codex";
   return raw;
 }
-function resolveAgentAuthor(memberName, clientName) {
+function resolveMemberName(memberName) {
   const trimmed = (memberName || "").trim();
-  const prefix = !trimmed || trimmed === "\u6211" ? getMachineName() : trimmed;
-  return `${prefix}\xB7${normalizeAgentName(clientName)}`;
+  return !trimmed || trimmed === "\u6211" ? getMachineName() : trimmed;
+}
+function resolveAgentAuthor(memberName, clientName) {
+  return `${resolveMemberName(memberName)}\xB7${normalizeAgentName(clientName)}`;
 }
 
 // src/server/core/services.ts
@@ -21807,10 +21809,10 @@ function writeJson(filePath, data) {
 
 // src/server/core/settings-store.ts
 var DEFAULT_SETTINGS = {
-  memberName: "\u6211",
+  memberName: "",
   memberColor: "#3b82f6",
   projectsRoot: path3.join(os2.homedir(), "ProjectBoard"),
-  modules: { conversations: true, calendar: false },
+  modules: { conversations: false, calendar: false },
   developer: { enabled: false, manualTimeline: false },
   backend: { url: "", secret: "" },
   calendar: { syncMode: "local", defaultTier: "exclusive", calendarName: "", calendarId: "" },
@@ -21826,7 +21828,7 @@ var SettingsStore = class {
     const saved = readJson(this.filePath, {});
     const s = {
       ...DEFAULT_SETTINGS,
-      memberName: saved.memberName || DEFAULT_SETTINGS.memberName,
+      memberName: saved.memberName !== void 0 ? saved.memberName === "\u6211" ? "" : saved.memberName : DEFAULT_SETTINGS.memberName,
       memberColor: saved.memberColor || DEFAULT_SETTINGS.memberColor,
       projectsRoot: saved.projectsRoot || DEFAULT_SETTINGS.projectsRoot,
       autoRefreshSeconds: saved.autoRefreshSeconds || DEFAULT_SETTINGS.autoRefreshSeconds,
@@ -22318,7 +22320,7 @@ ${lines.join("\n") || "\u6682\u65E0\u9884\u7EA6"}`, {
       const s = settings.get();
       const res = await adapter().createEvent({
         ...args,
-        memberName: args.memberName || s.memberName,
+        memberName: args.memberName || resolveMemberName(s.memberName),
         memberColor: args.memberColor || s.memberColor,
         tier: args.tier || s.calendar.defaultTier
       });
@@ -22672,9 +22674,17 @@ async function checkForUpdate(force = false) {
   return inflight;
 }
 function cleanReleaseNotes(raw) {
-  return raw.replace(/\r\n/g, "\n").split("\n").map(
-    (line) => line.replace(/^(\s*[-*]\s+)\*\*[^*]+:\*\*\s*/u, "$1").replace(/\s*\(\[[0-9a-f]{7,}\]\([^)]+\)\)\s*$/i, "")
-  ).join("\n").trim();
+  const items = [];
+  for (const line of raw.replace(/\r\n/g, "\n").split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    if (/^#{1,6}\s+/.test(trimmed)) continue;
+    const m = trimmed.match(/^[-*]\s+(.+)$/);
+    if (!m) continue;
+    const text = m[1].replace(/^\*\*[^*]+:\*\*\s*/u, "").replace(/\s*\(\[[0-9a-f]{7,}\]\([^)]+\)\)\s*$/i, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").trim();
+    if (text) items.push(`\u2022 ${text}`);
+  }
+  return items.join("\n");
 }
 async function runCheck(currentVersion) {
   const checkedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -23136,7 +23146,7 @@ var ProjectsService = class {
         {
           id: makeId("tl"),
           at: now,
-          author: source === "agent" ? this.agentAuthor() : s.memberName,
+          author: source === "agent" ? this.agentAuthor() : resolveMemberName(s.memberName),
           text: "\u521B\u5EFA\u9879\u76EE",
           docs: [mainDoc],
           source
@@ -23180,7 +23190,7 @@ var ProjectsService = class {
     const entry = {
       id: makeId("tl"),
       at: (/* @__PURE__ */ new Date()).toISOString(),
-      author: source === "agent" ? this.agentAuthor() : this.settings.get().memberName,
+      author: source === "agent" ? this.agentAuthor() : resolveMemberName(this.settings.get().memberName),
       text,
       docs: normalizeDocRefs(target.docsDir, input.docs),
       source,
@@ -23539,7 +23549,7 @@ var SharingService = class {
     return encodeInvite({ url: p.share.url, remoteId: p.share.remoteId, token: p.share.token, title: p.title });
   }
   member() {
-    return this.settings.get().memberName;
+    return resolveMemberName(this.settings.get().memberName);
   }
   requireOwner(p) {
     if (!p.share) throw new UserError("\u8BE5\u9879\u76EE\u5C1A\u672A\u5171\u4EAB");

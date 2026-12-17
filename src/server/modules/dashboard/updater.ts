@@ -61,18 +61,27 @@ export async function checkForUpdate(force = false): Promise<UpdateInfo> {
   return inflight;
 }
 
-/** 清洗 release-please 日志：去掉 **scope:** 前缀和行尾 commit 哈希链接，保留清爽中文列表 */
+/** 将 GitHub Release Markdown 转为纯文字更新条目（去掉标题、链接与 Markdown 符号） */
 export function cleanReleaseNotes(raw: string): string {
-  return raw
-    .replace(/\r\n/g, '\n')
-    .split('\n')
-    .map((line) =>
-      line
-        .replace(/^(\s*[-*]\s+)\*\*[^*]+:\*\*\s*/u, '$1')
-        .replace(/\s*\(\[[0-9a-f]{7,}\]\([^)]+\)\)\s*$/i, '')
-    )
-    .join('\n')
-    .trim();
+  const items: string[] = [];
+  for (const line of raw.replace(/\r\n/g, '\n').split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    // 跳过 ## [1.1.0](...) / ### 改进 等 Markdown 标题行
+    if (/^#{1,6}\s+/.test(trimmed)) continue;
+    // 仅提取列表项（支持 * / -）
+    const m = trimmed.match(/^[-*]\s+(.+)$/);
+    if (!m) continue;
+    const text = m[1]
+      .replace(/^\*\*[^*]+:\*\*\s*/u, '') // 去掉 **scope:**
+      .replace(/\s*\(\[[0-9a-f]{7,}\]\([^)]+\)\)\s*$/i, '') // 去掉行尾 commit hash 链接
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // 其余 markdown 链接保留文字
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
+      .trim();
+    if (text) items.push(`• ${text}`);
+  }
+  return items.join('\n');
 }
 
 async function runCheck(currentVersion: string): Promise<UpdateInfo> {

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DEFAULT_MAIN_DOC, type ProjectItem, type TimelineEntry } from '../../../../shared/projects.js';
-import { makeId } from '../../../core/env.js';
+import { makeId, resolveMemberName } from '../../../core/env.js';
 import { errorMessage, UserError } from '../../../core/result.js';
 import type { SettingsStore } from '../../../core/settings-store.js';
 import { syncDocs } from '../docs/doc-sync.js';
@@ -54,7 +54,7 @@ export class SharingService implements ProjectSyncHooks {
   }
 
   private member(): string {
-    return this.settings.get().memberName;
+    return resolveMemberName(this.settings.get().memberName);
   }
 
   private requireOwner(p: ProjectItem): void {

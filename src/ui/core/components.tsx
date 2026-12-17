@@ -20,7 +20,7 @@ export const Modal: React.FC<{
   </div>
 );
 
-export const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }> = ({
+export const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void; label: React.ReactNode; hint?: string }> = ({
   checked,
   onChange,
   label,

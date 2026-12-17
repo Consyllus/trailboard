@@ -8,7 +8,7 @@ import {
   type ProjectZone,
   type TimelineEntry,
 } from '../../../shared/projects.js';
-import { makeId } from '../../core/env.js';
+import { makeId, resolveMemberName } from '../../core/env.js';
 import { UserError } from '../../core/result.js';
 import type { SettingsStore } from '../../core/settings-store.js';
 import { isEmptyDir, isPathInside, resolveInside, safeDirName, toPosix } from './docs/fs-utils.js';
@@ -150,7 +150,7 @@ export class ProjectsService {
         {
           id: makeId('tl'),
           at: now,
-          author: source === 'agent' ? this.agentAuthor() : s.memberName,
+          author: source === 'agent' ? this.agentAuthor() : resolveMemberName(s.memberName),
           text: '创建项目',
           docs: [mainDoc],
           source,
@@ -206,7 +206,7 @@ export class ProjectsService {
     const entry: TimelineEntry = {
       id: makeId('tl'),
       at: new Date().toISOString(),
-      author: source === 'agent' ? this.agentAuthor() : this.settings.get().memberName,
+      author: source === 'agent' ? this.agentAuthor() : resolveMemberName(this.settings.get().memberName),
       text,
       docs: normalizeDocRefs(target.docsDir, input.docs),
       source,

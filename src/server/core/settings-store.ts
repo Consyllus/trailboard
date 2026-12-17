@@ -4,10 +4,10 @@ import type { DeepPartial, HubSettings } from '../../shared/settings.js';
 import { readJson, writeJson } from './json-file.js';
 
 export const DEFAULT_SETTINGS: HubSettings = {
-  memberName: '我',
+  memberName: '',
   memberColor: '#3b82f6',
   projectsRoot: path.join(os.homedir(), 'ProjectBoard'),
-  modules: { conversations: true, calendar: false },
+  modules: { conversations: false, calendar: false },
   developer: { enabled: false, manualTimeline: false },
   backend: { url: '', secret: '' },
   calendar: { syncMode: 'local', defaultTier: 'exclusive', calendarName: '', calendarId: '' },
@@ -38,7 +38,7 @@ export class SettingsStore {
     const saved = readJson<Partial<HubSettings> & LegacySettings>(this.filePath, {});
     const s: HubSettings = {
       ...DEFAULT_SETTINGS,
-      memberName: saved.memberName || DEFAULT_SETTINGS.memberName,
+      memberName: saved.memberName !== undefined ? (saved.memberName === '我' ? '' : saved.memberName) : DEFAULT_SETTINGS.memberName,
       memberColor: saved.memberColor || DEFAULT_SETTINGS.memberColor,
       projectsRoot: saved.projectsRoot || DEFAULT_SETTINGS.projectsRoot,
       autoRefreshSeconds: saved.autoRefreshSeconds || DEFAULT_SETTINGS.autoRefreshSeconds,

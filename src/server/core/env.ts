@@ -46,9 +46,13 @@ export function normalizeAgentName(clientName?: string): string {
   return raw;
 }
 
+/** 有效成员名：昵称留空（或旧版默认「我」）时回退到本机名称 */
+export function resolveMemberName(memberName?: string): string {
+  const trimmed = (memberName || '').trim();
+  return !trimmed || trimmed === '我' ? getMachineName() : trimmed;
+}
+
 /** Agent 写入时间线时的默认作者名：<机器名或昵称>·<agent> */
 export function resolveAgentAuthor(memberName?: string, clientName?: string): string {
-  const trimmed = (memberName || '').trim();
-  const prefix = !trimmed || trimmed === '我' ? getMachineName() : trimmed;
-  return `${prefix}·${normalizeAgentName(clientName)}`;
+  return `${resolveMemberName(memberName)}·${normalizeAgentName(clientName)}`;
 }

@@ -48,3 +48,14 @@ export async function openFileInHost(app: App | null, uri: string): Promise<bool
     return false;
   }
 }
+
+/** 在系统浏览器中打开 http/https 外链 */
+export async function openExternalLink(app: App | null, url: string): Promise<boolean> {
+  if (!app || !/^https?:\/\//i.test(url)) return false;
+  try {
+    const res = await app.openLink({ url });
+    return !res?.isError;
+  } catch {
+    return false;
+  }
+}

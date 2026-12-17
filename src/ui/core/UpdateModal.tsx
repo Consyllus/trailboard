@@ -4,7 +4,7 @@ import { Modal } from './components.js';
 import { useDashboard } from './context.js';
 
 export const UpdateModal: React.FC<{ info: UpdateInfo; onClose: () => void }> = ({ info, onClose }) => {
-  const { callTool, refresh, toast } = useDashboard();
+  const { callTool, refresh, toast, openExternal } = useDashboard();
   const [busy, setBusy] = useState(false);
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
@@ -29,6 +29,15 @@ export const UpdateModal: React.FC<{ info: UpdateInfo; onClose: () => void }> = 
       onClose={onClose}
       footer={
         <>
+          {info.releaseUrl && (
+            <button
+              className="link-btn muted small modal-foot-link"
+              title={info.releaseUrl}
+              onClick={() => void openExternal(info.releaseUrl!)}
+            >
+              GitHub Release ↗
+            </button>
+          )}
           <button className="btn" onClick={onClose}>
             {doneMsg ? '关闭' : '稍后'}
           </button>
@@ -43,7 +52,7 @@ export const UpdateModal: React.FC<{ info: UpdateInfo; onClose: () => void }> = 
       <div className="mono muted small">
         v{info.currentVersion} → v{info.latestVersion}
       </div>
-      {info.notes && <pre className="release-notes">{info.notes}</pre>}
+      {info.notes && <div className="release-notes">{info.notes}</div>}
       {doneMsg && <div className="notice ok">{doneMsg}</div>}
       {errMsg && <div className="notice">{errMsg}</div>}
       {!doneMsg && (

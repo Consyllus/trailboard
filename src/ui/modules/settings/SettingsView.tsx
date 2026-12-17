@@ -105,10 +105,19 @@ export const SettingsView: React.FC = () => {
       <section className="card">
         <div className="section-head">我的信息</div>
         <label className="field">
-          <span className="field-label">昵称（填「我」时，Agent 写入时间线自动显示为本机名·Agent）</span>
+          <span className="field-label">昵称（留空时，Agent 写入时间线自动显示为本机名·Agent）</span>
           <div className="row gap">
-            <input className="input" value={memberName} onChange={(e) => setMemberName(e.target.value)} />
-            <button className="btn" disabled={!memberName.trim() || memberName === s.memberName} onClick={() => save({ memberName: memberName.trim() }, '已保存')}>
+            <input
+              className="input"
+              value={memberName}
+              placeholder="留空默认使用本机名"
+              onChange={(e) => setMemberName(e.target.value)}
+            />
+            <button
+              className="btn"
+              disabled={memberName.trim() === s.memberName}
+              onClick={() => save({ memberName: memberName.trim() }, '已保存')}
+            >
               保存
             </button>
           </div>
@@ -129,7 +138,19 @@ export const SettingsView: React.FC = () => {
         {(Object.keys(OPTIONAL_MODULE_LABELS) as OptionalModuleId[]).map((id) => (
           <Toggle
             key={id}
-            label={OPTIONAL_MODULE_LABELS[id]}
+            label={
+              <span className="toggle-label">
+                <span>{OPTIONAL_MODULE_LABELS[id]}</span>
+                <span
+                  className="tag exp"
+                  data-tip="该功能未经测试，可能存在问题"
+                  title="该功能未经测试，可能存在问题"
+                  onClick={(e) => e.preventDefault()}
+                >
+                  实验性
+                </span>
+              </span>
+            }
             hint={MODULE_HINTS[id]}
             checked={s.modules[id]}
             onChange={(v) => save({ modules: { [id]: v } }, `${OPTIONAL_MODULE_LABELS[id]}已${v ? '开启' : '关闭'}`)}
