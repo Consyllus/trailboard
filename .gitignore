@@ -3,8 +3,9 @@ node_modules/
 *.log
 *.tmp
 
-# Local runtime state
+# Local runtime state & private internal docs
 .data/
+docs/
 
 # OS metadata
 .DS_Store
