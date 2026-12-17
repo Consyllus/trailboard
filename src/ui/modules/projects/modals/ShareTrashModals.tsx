@@ -45,7 +45,7 @@ export const ShareModal: React.FC<{ project: ProjectView; onClose: () => void }>
             {busy ? '正在发布…' : '开始共享并生成邀请码'}
           </button>
         ) : (
-          <div className="notice">请先在「设置 → 协作后端」中填写 Apps Script 地址和主密钥。</div>
+          <div className="notice">请先在「设置 → 开发者选项 → 协作后端」中填写 Apps Script 地址和主密钥。</div>
         )
       ) : (
         <>

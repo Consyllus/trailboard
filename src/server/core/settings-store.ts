@@ -8,7 +8,7 @@ export const DEFAULT_SETTINGS: HubSettings = {
   memberColor: '#3b82f6',
   projectsRoot: path.join(os.homedir(), 'ProjectBoard'),
   modules: { conversations: true, calendar: false },
-  developer: { manualTimeline: false },
+  developer: { enabled: false, manualTimeline: false },
   backend: { url: '', secret: '' },
   calendar: { syncMode: 'local', defaultTier: 'exclusive', calendarName: '', calendarId: '' },
   autoRefreshSeconds: 15,

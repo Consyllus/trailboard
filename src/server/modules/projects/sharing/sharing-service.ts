@@ -116,7 +116,7 @@ export class SharingService implements ProjectSyncHooks {
       return { project: p, invite: this.inviteFor(p) };
     }
     const { url, secret } = this.settings.get().backend;
-    if (!url || !secret) throw new UserError('请先在「设置 → 协作后端」中填写 Apps Script 地址和主密钥');
+    if (!url || !secret) throw new UserError('请先在「设置 → 开发者选项 → 协作后端」中填写 Apps Script 地址和主密钥');
     const rp = await this.client.publish(url, secret, {
       title: p.title,
       owner: this.member(),

@@ -15,6 +15,8 @@ export interface HubSettings {
   projectsRoot: string;
   modules: Record<OptionalModuleId, boolean>;
   developer: {
+    /** 展开开发者选项（含协作后端、手动编辑时间线、刷新间隔） */
+    enabled: boolean;
     /** 允许在界面上手动编辑时间线（默认关闭，由 Agent 维护） */
     manualTimeline: boolean;
   };
