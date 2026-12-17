@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/Consyllus/trailboard/compare/v1.1.0...v1.1.1) (2026-12-17)
+
+
+### 改进
+
+* 昵称默认留空、实验模块默认关闭并精简更新日志为纯文本条目 ([43a6194](https://github.com/Consyllus/trailboard/commit/43a6194ab34b80997162d3ce6824a325b33b2cd1))
+
 ## [1.1.0](https://github.com/Consyllus/trailboard/compare/v1.0.0...v1.1.0) (2026-12-17)
 
 
