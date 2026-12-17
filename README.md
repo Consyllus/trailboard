@@ -78,6 +78,11 @@ npm run build
 .\scripts\install-plugin.ps1
 ```
 
-## License
+## License / 开源协议与商业双授权
 
-[MIT](./LICENSE) — Copyright © 2026 [Consyllus](https://consyllus.com) & FalsenJing
+Copyright © 2026 [Consyllus](https://consyllus.com) & FalsenJing.
+
+Trailboard is dual-licensed:
+
+- **Open Source License ([GNU AGPL v3.0](./LICENSE))**: Free to use, modify, and redistribute under the terms of the GNU Affero General Public License v3.0. If you modify Trailboard and provide it to others (including over a network / as a hosted service), you must release your complete corresponding source code under AGPL-3.0.
+- **Commercial License / 商业授权**: If you wish to embed Trailboard in a closed-source commercial product, redistribute proprietary modifications, or deploy commercially without AGPL-3.0 copyleft obligations, please contact [Consyllus](https://consyllus.com) for a commercial license.
