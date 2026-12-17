@@ -15,6 +15,18 @@ export interface GuideDoc {
   uri: string;
 }
 
+export interface UpdateInfo {
+  currentVersion: string;
+  latestVersion?: string;
+  hasUpdate: boolean;
+  notes?: string;
+  releaseUrl?: string;
+  assetUrl?: string;
+  sha256Url?: string;
+  checkedAt?: string;
+  error?: string;
+}
+
 /**
  * 看板快照：每个模块贡献一个切片。
  * 可选模块关闭时对应切片为 undefined。
@@ -25,6 +37,7 @@ export interface DashboardSnapshot {
   generatedAt: string;
   settings: HubSettings;
   guides?: GuideDoc[];
+  update?: UpdateInfo;
   projects: {
     items: ProjectView[];
     trash: ProjectView[];

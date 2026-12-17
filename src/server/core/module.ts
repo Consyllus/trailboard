@@ -36,7 +36,7 @@ export interface ModuleContext {
 }
 
 /** 模块贡献给快照的切片（只能写自己的键） */
-export type SnapshotSlice = Partial<Pick<DashboardSnapshot, 'projects' | 'conversations' | 'calendar' | 'guides'>>;
+export type SnapshotSlice = Partial<Pick<DashboardSnapshot, 'projects' | 'conversations' | 'calendar' | 'guides' | 'update'>>;
 
 export interface ServerModule {
   /** 模块 ID；可选模块与 HubSettings.modules 的键一致 */

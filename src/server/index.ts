@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { APP_VERSION } from '../shared/version.js';
 import { resolveDataDir } from './core/env.js';
 import { ModuleHost } from './core/module-host.js';
 import { SettingsStore } from './core/settings-store.js';
@@ -16,7 +17,7 @@ import { createProjectsModule } from './modules/projects/index.js';
 async function main() {
   const dataDir = resolveDataDir();
   const server = new McpServer(
-    { name: 'trailboard', version: '1.0.0' },
+    { name: 'trailboard', version: APP_VERSION },
     { capabilities: { tools: { listChanged: true } } }
   );
   const settings = new SettingsStore(dataDir);

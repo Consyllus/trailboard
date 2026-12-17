@@ -5,6 +5,7 @@ import type { ModuleContext, ServerModule } from '../../core/module.js';
 import { ok } from '../../core/result.js';
 import { PANE_META } from '../../core/ui-resource.js';
 import { listGuides, readGuideContent } from './guides.js';
+import { applyUpdate, checkForUpdate, getUpdateSnapshot } from './updater.js';
 
 const viewEnum = z.enum(['board', 'project', 'conversations', 'calendar', 'settings']);
 
@@ -67,10 +68,28 @@ export function createDashboardModule(): ServerModule {
         input: { id: z.enum(['deploy', 'script', 'readme', 'skill']) },
         handler: async ({ id }) => ok('ok', { ok: true, content: readGuideContent(id as GuideDocId) }),
       });
+
+      tools.register({
+        name: 'app_check_update',
+        title: '检查插件更新',
+        description: '查询 GitHub Releases 最新版本与更新日志',
+        appOnly: true,
+        input: { force: z.boolean().optional() },
+        handler: async ({ force }) => ok('ok', { ok: true, update: await checkForUpdate(Boolean(force)) }),
+      });
+
+      tools.register({
+        name: 'app_apply_update',
+        title: '一键更新插件',
+        description: '下载最新 GitHub Release 插件包并校验 SHA-256 后覆盖本地安装目录',
+        appOnly: true,
+        input: {},
+        handler: async () => ok('ok', await applyUpdate()),
+      });
     },
 
     async snapshot() {
-      return { guides: listGuides() };
+      return { guides: listGuides(), update: getUpdateSnapshot() };
     },
   };
 }

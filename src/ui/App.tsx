@@ -3,6 +3,7 @@ import type { App } from '@modelcontextprotocol/ext-apps';
 import type { DashboardSnapshot } from '../shared/snapshot.js';
 import { DashboardProvider, type DashboardContextValue, type Route } from './core/context.js';
 import { applyHostContext, createHostApp, makeToolCaller, openFileInHost } from './core/host-bridge.js';
+import { UpdateModal } from './core/UpdateModal.js';
 import { ProjectDetail } from './modules/projects/ProjectDetail.js';
 import { moduleIdForView, UI_MODULES } from './modules/registry.js';
 
@@ -23,6 +24,7 @@ export const DashboardApp: React.FC = () => {
   const [route, setRoute] = useState<Route>({ name: 'board' });
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [updateOpen, setUpdateOpen] = useState(false);
   const toastTimer = useRef<number | null>(null);
   const rangeRef = useRef<{ rangeStart?: string; rangeEnd?: string }>({});
 
@@ -137,6 +139,15 @@ export const DashboardApp: React.FC = () => {
         <header className="topbar">
           <span className="brand">Trailboard</span>
           <span className="spacer" />
+          {snapshot.update?.hasUpdate && snapshot.update.latestVersion && (
+            <button
+              className="update-pill mono"
+              title="查看更新日志并一键更新"
+              onClick={() => setUpdateOpen(true)}
+            >
+              ↑ v{snapshot.update.latestVersion}
+            </button>
+          )}
           <button
             className="link-btn muted small"
             disabled={syncing}
@@ -165,6 +176,9 @@ export const DashboardApp: React.FC = () => {
         <main className="main">
           {route.name === 'project' ? <ProjectDetail projectId={route.projectId} /> : <active.View />}
         </main>
+        {updateOpen && snapshot.update && (
+          <UpdateModal info={snapshot.update} onClose={() => setUpdateOpen(false)} />
+        )}
         {toastMsg && <div className="toast">{toastMsg}</div>}
       </div>
     </DashboardProvider>

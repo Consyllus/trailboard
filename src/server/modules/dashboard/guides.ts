@@ -13,7 +13,7 @@ const GUIDE_SPECS: Array<{ id: GuideDocId; label: string; rel: string }> = [
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-function resolvePluginRoot(): string {
+export function resolvePluginRoot(): string {
   const candidates = [
     path.resolve(here, '..'),
     path.resolve(here, '..', '..', '..', '..'),

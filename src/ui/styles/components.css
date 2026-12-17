@@ -336,3 +336,32 @@ textarea.input {
   border-color: var(--fg);
   color: var(--bg);
 }
+
+/* 更新提示与更新日志 */
+.update-pill {
+  padding: 1px 7px;
+  border: 1px solid var(--fg-2);
+  border-radius: 999px;
+  background: none;
+  font-size: 11px;
+  cursor: pointer;
+}
+.update-pill:hover {
+  background: var(--fg);
+  border-color: var(--fg);
+  color: var(--bg);
+}
+.release-notes {
+  margin: 0;
+  padding: 8px 10px;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-2);
+  font-family: var(--font);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

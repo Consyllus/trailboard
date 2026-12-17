@@ -71,8 +71,9 @@ function requestViaProxy(
   proxyUrl: string,
   method: 'POST' | 'GET',
   body: string | undefined,
+  extraHeaders: Record<string, string>,
   timeoutMs: number
-): Promise<{ status: number; location?: string; text: string }> {
+): Promise<{ status: number; location?: string; body: Buffer }> {
   const target = new URL(targetUrl);
   const proxy = new URL(proxyUrl);
   const targetPort = Number(target.port) || 443;
@@ -99,7 +100,7 @@ function requestViaProxy(
         return;
       }
       const tlsSocket = tls.connect({ socket, servername: target.hostname });
-      const headers: Record<string, string | number> = { Host: target.host };
+      const headers: Record<string, string | number> = { Host: target.host, ...extraHeaders };
       if (method === 'POST' && body !== undefined) {
         headers['Content-Type'] = 'text/plain;charset=utf-8';
         headers['Content-Length'] = Buffer.byteLength(body, 'utf8');
@@ -118,7 +119,7 @@ function requestViaProxy(
           resp.on('data', (c) => chunks.push(c));
           resp.on('end', () => {
             const loc = Array.isArray(resp.headers.location) ? resp.headers.location[0] : resp.headers.location;
-            done(() => resolve({ status: resp.statusCode || 0, location: loc, text: Buffer.concat(chunks).toString('utf8') }));
+            done(() => resolve({ status: resp.statusCode || 0, location: loc, body: Buffer.concat(chunks) }));
           });
           resp.on('error', (e) => done(() => reject(e)));
         }
@@ -133,37 +134,54 @@ function requestViaProxy(
   });
 }
 
-/** 发送 POST JSON，自动跟随 Google Apps Script 的 302 重定向，并兼容环境变量 / Windows 系统代理 */
-export async function postJson(url: string, payload: unknown, timeoutMs = 30000): Promise<HttpResponse> {
-  const body = JSON.stringify(payload);
+async function sendWithRedirects(
+  url: string,
+  method: 'POST' | 'GET',
+  body: string | undefined,
+  headers: Record<string, string>,
+  timeoutMs: number
+): Promise<{ status: number; body: Buffer }> {
   const proxy = resolveProxyUrl();
-
   if (!proxy) {
     const res = await fetch(url, {
-      method: 'POST',
+      method,
       redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body,
+      headers: method === 'POST' ? { 'Content-Type': 'text/plain;charset=utf-8', ...headers } : headers,
+      ...(method === 'POST' && body !== undefined ? { body } : {}),
       signal: AbortSignal.timeout(timeoutMs),
     });
-    return { status: res.status, text: await res.text() };
+    return { status: res.status, body: Buffer.from(await res.arrayBuffer()) };
   }
 
-  // 走代理时手动跟随重定向（Apps Script POST 会返回 302，按规范转为 GET）
   let currentUrl = url;
-  let method: 'POST' | 'GET' = 'POST';
-  let currentBody: string | undefined = body;
-  for (let i = 0; i < 6; i++) {
-    const res = await requestViaProxy(currentUrl, proxy, method, currentBody, timeoutMs);
+  let currentMethod = method;
+  let currentBody = body;
+  for (let i = 0; i < 8; i++) {
+    const res = await requestViaProxy(currentUrl, proxy, currentMethod, currentBody, headers, timeoutMs);
     if (res.status >= 300 && res.status < 400 && res.location) {
       currentUrl = new URL(res.location, currentUrl).href;
       if (res.status === 301 || res.status === 302 || res.status === 303) {
-        method = 'GET';
+        currentMethod = 'GET';
         currentBody = undefined;
       }
       continue;
     }
-    return { status: res.status, text: res.text };
+    return { status: res.status, body: res.body };
   }
   throw new Error('重定向次数过多');
+}
+
+/** 发送 POST JSON，自动跟随 Google Apps Script 的 302 重定向，并兼容环境变量 / Windows 系统代理 */
+export async function postJson(url: string, payload: unknown, timeoutMs = 30000): Promise<HttpResponse> {
+  const res = await sendWithRedirects(url, 'POST', JSON.stringify(payload), {}, timeoutMs);
+  return { status: res.status, text: res.body.toString('utf8') };
+}
+
+/** 发送 GET 请求获取二进制或文本，兼容代理与 302 跳转（用于 GitHub API / Release ZIP 下载） */
+export async function getBuffer(
+  url: string,
+  headers: Record<string, string> = {},
+  timeoutMs = 30000
+): Promise<{ status: number; body: Buffer }> {
+  return sendWithRedirects(url, 'GET', undefined, headers, timeoutMs);
 }

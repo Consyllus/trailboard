@@ -1,5 +1,6 @@
 import { App, applyDocumentTheme, applyHostStyleVariables } from '@modelcontextprotocol/ext-apps';
 import { z } from 'zod';
+import { APP_VERSION } from '../../shared/version.js';
 
 /**
  * 宿主桥接：MCP Apps 连接、调用本插件工具、用宿主文档浏览器打开文件。
@@ -15,7 +16,7 @@ export function applyTheme(theme?: string): void {
 }
 
 export function createHostApp(): App {
-  return new App({ name: 'Trailboard', version: '1.0.0' }, {});
+  return new App({ name: 'Trailboard', version: APP_VERSION }, {});
 }
 
 export function makeToolCaller(app: App | null): ToolCaller {

@@ -3258,8 +3258,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path13) {
-      let input = path13;
+    function removeDotSegments(path14) {
+      let input = path14;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -3333,11 +3333,11 @@ var require_utils = __commonJS({
       }
       return output.join("");
     }
-    function removeDotSegmentsRelative(path13) {
-      if (path13 === "" || path13[0] === "/") {
-        return removeDotSegments(path13);
+    function removeDotSegmentsRelative(path14) {
+      if (path14 === "" || path14[0] === "/") {
+        return removeDotSegments(path14);
       }
-      const segments = path13.split("/");
+      const segments = path14.split("/");
       const last = segments.length - 1;
       const output = [];
       let trailingDirectory = false;
@@ -3700,8 +3700,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path13 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path13 && path13 !== "/" ? path13 : void 0;
+        const path14 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path14 && path14 !== "/" ? path14 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -7238,12 +7238,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f;
     };
-    function addFormats(ajv, list, fs11, exportName) {
+    function addFormats(ajv, list, fs12, exportName) {
       var _a;
       var _b;
       (_a = (_b = ajv.opts.code).formats) !== null && _a !== void 0 ? _a : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f of list)
-        ajv.addFormat(f, fs11[f]);
+        ajv.addFormat(f, fs12[f]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -7729,8 +7729,8 @@ function getErrorMap() {
 
 // node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path13, errorMaps, issueData } = params;
-  const fullPath = [...path13, ...issueData.path || []];
+  const { data, path: path14, errorMaps, issueData } = params;
+  const fullPath = [...path14, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -7846,11 +7846,11 @@ var errorUtil;
 
 // node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path13, key) {
+  constructor(parent, value, path14, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path13;
+    this._path = path14;
     this._key = key;
   }
   get path() {
@@ -11488,10 +11488,10 @@ function assignProp(target, prop, value) {
     configurable: true
   });
 }
-function getElementAtPath(obj, path13) {
-  if (!path13)
+function getElementAtPath(obj, path14) {
+  if (!path14)
     return obj;
-  return path13.reduce((acc, key) => acc?.[key], obj);
+  return path14.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -11811,11 +11811,11 @@ function aborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path13, issues) {
+function prefixIssues(path14, issues) {
   return issues.map((iss) => {
     var _a;
     (_a = iss).path ?? (_a.path = []);
-    iss.path.unshift(path13);
+    iss.path.unshift(path14);
     return iss;
   });
 }
@@ -15228,11 +15228,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path13) {
-  if (path13.length === 0) {
+function getDotPath(path14) {
+  if (path14.length === 0) {
     return "object root";
   }
-  return path13.reduce((acc, seg, index) => {
+  return path14.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -21560,6 +21560,10 @@ var StdioServerTransport = class {
   }
 };
 
+// src/shared/version.ts
+var APP_VERSION = "1.0.0";
+var GITHUB_REPO = "Consyllus/trailboard";
+
 // src/server/core/env.ts
 import crypto from "node:crypto";
 import os from "node:os";
@@ -21807,7 +21811,7 @@ var DEFAULT_SETTINGS = {
   memberColor: "#3b82f6",
   projectsRoot: path3.join(os2.homedir(), "ProjectBoard"),
   modules: { conversations: true, calendar: false },
-  developer: { manualTimeline: false },
+  developer: { enabled: false, manualTimeline: false },
   backend: { url: "", secret: "" },
   calendar: { syncMode: "local", defaultTier: "exclusive", calendarName: "", calendarId: "" },
   autoRefreshSeconds: 15
@@ -21959,7 +21963,7 @@ function resolveProxyUrl() {
   if (env) return /^https?:\/\//i.test(env) ? env : `http://${env}`;
   return readWindowsProxy();
 }
-function requestViaProxy(targetUrl, proxyUrl, method, body, timeoutMs) {
+function requestViaProxy(targetUrl, proxyUrl, method, body, extraHeaders, timeoutMs) {
   const target = new URL(targetUrl);
   const proxy = new URL(proxyUrl);
   const targetPort = Number(target.port) || 443;
@@ -21983,7 +21987,7 @@ function requestViaProxy(targetUrl, proxyUrl, method, body, timeoutMs) {
         return;
       }
       const tlsSocket = tls.connect({ socket, servername: target.hostname });
-      const headers = { Host: target.host };
+      const headers = { Host: target.host, ...extraHeaders };
       if (method === "POST" && body !== void 0) {
         headers["Content-Type"] = "text/plain;charset=utf-8";
         headers["Content-Length"] = Buffer.byteLength(body, "utf8");
@@ -22002,7 +22006,7 @@ function requestViaProxy(targetUrl, proxyUrl, method, body, timeoutMs) {
           resp.on("data", (c) => chunks.push(c));
           resp.on("end", () => {
             const loc = Array.isArray(resp.headers.location) ? resp.headers.location[0] : resp.headers.location;
-            done(() => resolve({ status: resp.statusCode || 0, location: loc, text: Buffer.concat(chunks).toString("utf8") }));
+            done(() => resolve({ status: resp.statusCode || 0, location: loc, body: Buffer.concat(chunks) }));
           });
           resp.on("error", (e) => done(() => reject(e)));
         }
@@ -22015,35 +22019,41 @@ function requestViaProxy(targetUrl, proxyUrl, method, body, timeoutMs) {
     connectReq.end();
   });
 }
-async function postJson(url, payload, timeoutMs = 3e4) {
-  const body = JSON.stringify(payload);
+async function sendWithRedirects(url, method, body, headers, timeoutMs) {
   const proxy = resolveProxyUrl();
   if (!proxy) {
     const res = await fetch(url, {
-      method: "POST",
+      method,
       redirect: "follow",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body,
+      headers: method === "POST" ? { "Content-Type": "text/plain;charset=utf-8", ...headers } : headers,
+      ...method === "POST" && body !== void 0 ? { body } : {},
       signal: AbortSignal.timeout(timeoutMs)
     });
-    return { status: res.status, text: await res.text() };
+    return { status: res.status, body: Buffer.from(await res.arrayBuffer()) };
   }
   let currentUrl = url;
-  let method = "POST";
+  let currentMethod = method;
   let currentBody = body;
-  for (let i = 0; i < 6; i++) {
-    const res = await requestViaProxy(currentUrl, proxy, method, currentBody, timeoutMs);
+  for (let i = 0; i < 8; i++) {
+    const res = await requestViaProxy(currentUrl, proxy, currentMethod, currentBody, headers, timeoutMs);
     if (res.status >= 300 && res.status < 400 && res.location) {
       currentUrl = new URL(res.location, currentUrl).href;
       if (res.status === 301 || res.status === 302 || res.status === 303) {
-        method = "GET";
+        currentMethod = "GET";
         currentBody = void 0;
       }
       continue;
     }
-    return { status: res.status, text: res.text };
+    return { status: res.status, body: res.body };
   }
   throw new Error("\u91CD\u5B9A\u5411\u6B21\u6570\u8FC7\u591A");
+}
+async function postJson(url, payload, timeoutMs = 3e4) {
+  const res = await sendWithRedirects(url, "POST", JSON.stringify(payload), {}, timeoutMs);
+  return { status: res.status, text: res.body.toString("utf8") };
+}
+async function getBuffer(url, headers = {}, timeoutMs = 3e4) {
+  return sendWithRedirects(url, "GET", void 0, headers, timeoutMs);
 }
 
 // src/server/modules/calendar/adapters/apps-script-adapter.ts
@@ -22610,6 +22620,194 @@ function readGuideContent(id) {
   return fs3.readFileSync(guide.absPath, "utf8");
 }
 
+// src/server/modules/dashboard/updater.ts
+import { execFileSync as execFileSync2 } from "node:child_process";
+import crypto2 from "node:crypto";
+import fs4 from "node:fs";
+import os3 from "node:os";
+import path7 from "node:path";
+var CACHE_TTL_MS = 6 * 3600 * 1e3;
+var RELEASE_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
+var ALLOWED_URL_PREFIXES = [
+  `https://github.com/${GITHUB_REPO}/`,
+  `https://api.github.com/repos/${GITHUB_REPO}/`
+];
+var GH_HEADERS = {
+  "User-Agent": `trailboard/${APP_VERSION}`,
+  Accept: "application/vnd.github+json"
+};
+var cached2;
+var inflight;
+function parseSemver(v) {
+  const m = v.trim().replace(/^v/i, "").match(/^(\d+)\.(\d+)\.(\d+)/);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+function isNewerVersion(latest, current) {
+  const a = parseSemver(latest);
+  const b = parseSemver(current);
+  if (!a || !b) return false;
+  for (let i = 0; i < 3; i++) {
+    if (a[i] !== b[i]) return a[i] > b[i];
+  }
+  return false;
+}
+function readLocalVersion() {
+  try {
+    const p = path7.join(resolvePluginRoot(), "plugin.json");
+    const raw = JSON.parse(fs4.readFileSync(p, "utf8"));
+    if (typeof raw?.version === "string" && raw.version.trim()) return raw.version.trim();
+  } catch {
+  }
+  return APP_VERSION;
+}
+async function checkForUpdate(force = false) {
+  const currentVersion = readLocalVersion();
+  if (!force && cached2 && Date.now() - cached2.at < CACHE_TTL_MS) {
+    return { ...cached2.info, currentVersion };
+  }
+  if (inflight) return inflight;
+  inflight = runCheck(currentVersion).finally(() => {
+    inflight = void 0;
+  });
+  return inflight;
+}
+async function runCheck(currentVersion) {
+  const checkedAt = (/* @__PURE__ */ new Date()).toISOString();
+  try {
+    const res = await getBuffer(RELEASE_API, GH_HEADERS, 12e3);
+    if (res.status === 404) {
+      const info2 = { currentVersion, latestVersion: currentVersion, hasUpdate: false, checkedAt };
+      cached2 = { at: Date.now(), info: info2 };
+      return info2;
+    }
+    if (res.status < 200 || res.status >= 300) {
+      throw new Error(`GitHub API \u8FD4\u56DE HTTP ${res.status}`);
+    }
+    const data = JSON.parse(res.body.toString("utf8"));
+    const latestVersion = String(data.tag_name || "").replace(/^v/i, "") || currentVersion;
+    const assets = Array.isArray(data.assets) ? data.assets : [];
+    const zipAsset = assets.find((a) => /^trailboard-v.*\.zip$/i.test(a.name));
+    const shaAsset = assets.find((a) => a.name === "SHA256SUMS.txt");
+    const info = {
+      currentVersion,
+      latestVersion,
+      hasUpdate: isNewerVersion(latestVersion, currentVersion),
+      notes: (data.body || "").trim(),
+      releaseUrl: data.html_url || `https://github.com/${GITHUB_REPO}/releases`,
+      assetUrl: zipAsset?.browser_download_url || data.zipball_url,
+      sha256Url: shaAsset?.browser_download_url,
+      checkedAt
+    };
+    cached2 = { at: Date.now(), info };
+    return info;
+  } catch (err) {
+    return {
+      currentVersion,
+      hasUpdate: false,
+      checkedAt,
+      error: `\u68C0\u67E5\u66F4\u65B0\u5931\u8D25\uFF1A${describeNetworkError(err)}`
+    };
+  }
+}
+function getUpdateSnapshot() {
+  const currentVersion = readLocalVersion();
+  if (!cached2 || Date.now() - cached2.at >= CACHE_TTL_MS) {
+    void checkForUpdate(false).catch(() => void 0);
+  }
+  return cached2 ? { ...cached2.info, currentVersion } : { currentVersion, hasUpdate: false };
+}
+function assertAllowedUrl(url) {
+  if (!ALLOWED_URL_PREFIXES.some((p) => url.startsWith(p))) {
+    throw new UserError(`\u62D2\u7EDD\u4E0B\u8F7D\u975E\u5B98\u65B9\u4ED3\u5E93\u7684\u66F4\u65B0\u5305\uFF1A${url}`);
+  }
+}
+function extractZip(zipPath, outDir) {
+  fs4.mkdirSync(outDir, { recursive: true });
+  if (process.platform === "win32") {
+    const cmd = `Expand-Archive -LiteralPath '${zipPath.replace(/'/g, "''")}' -DestinationPath '${outDir.replace(/'/g, "''")}' -Force`;
+    execFileSync2("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", cmd], {
+      timeout: 3e4,
+      windowsHide: true
+    });
+  } else {
+    execFileSync2("unzip", ["-qo", zipPath, "-d", outDir], { timeout: 3e4 });
+  }
+}
+function findPluginRootInDir(dir) {
+  if (fs4.existsSync(path7.join(dir, "plugin.json"))) return dir;
+  for (const ent of fs4.readdirSync(dir, { withFileTypes: true })) {
+    if (ent.isDirectory() && fs4.existsSync(path7.join(dir, ent.name, "plugin.json"))) {
+      return path7.join(dir, ent.name);
+    }
+  }
+  return null;
+}
+function copyTree(srcDir, dstDir) {
+  fs4.mkdirSync(dstDir, { recursive: true });
+  for (const ent of fs4.readdirSync(srcDir, { withFileTypes: true })) {
+    if (ent.name === ".git" || ent.name === "node_modules") continue;
+    const s = path7.join(srcDir, ent.name);
+    const d = path7.join(dstDir, ent.name);
+    if (ent.isDirectory()) {
+      copyTree(s, d);
+    } else if (ent.isFile()) {
+      fs4.copyFileSync(s, d);
+    }
+  }
+}
+async function applyUpdate() {
+  const info = await checkForUpdate(true);
+  if (info.error) throw new UserError(info.error);
+  if (!info.hasUpdate || !info.assetUrl || !info.latestVersion) {
+    return { ok: true, version: info.currentVersion, message: `\u5F53\u524D\u5DF2\u662F\u6700\u65B0\u7248\u672C v${info.currentVersion}` };
+  }
+  assertAllowedUrl(info.assetUrl);
+  if (info.sha256Url) assertAllowedUrl(info.sha256Url);
+  const targetRoot = resolvePluginRoot();
+  const normRoot = targetRoot.replace(/\\/g, "/").toLowerCase();
+  const isInstalled = normRoot.includes("/.gemini/config/plugins/") || !fs4.existsSync(path7.join(targetRoot, "src"));
+  if (!isInstalled) {
+    throw new UserError("\u5F53\u524D\u76F4\u63A5\u4ECE\u6E90\u7801\u76EE\u5F55\u8FD0\u884C\uFF0C\u8BF7\u4F7F\u7528 git pull && npm run build \u66F4\u65B0\u3002");
+  }
+  const tmpDir = fs4.mkdtempSync(path7.join(os3.tmpdir(), "trailboard-update-"));
+  try {
+    const zipRes = await getBuffer(info.assetUrl, { "User-Agent": GH_HEADERS["User-Agent"] }, 6e4);
+    if (zipRes.status < 200 || zipRes.status >= 300) {
+      throw new UserError(`\u4E0B\u8F7D\u66F4\u65B0\u5305\u5931\u8D25 (HTTP ${zipRes.status})`);
+    }
+    if (info.sha256Url) {
+      const shaRes = await getBuffer(info.sha256Url, { "User-Agent": GH_HEADERS["User-Agent"] }, 15e3);
+      if (shaRes.status >= 200 && shaRes.status < 300) {
+        const expected = shaRes.body.toString("utf8").trim().split(/\s+/)[0]?.toLowerCase();
+        const actual = crypto2.createHash("sha256").update(zipRes.body).digest("hex").toLowerCase();
+        if (expected && /^[a-f0-9]{64}$/.test(expected) && actual !== expected) {
+          throw new UserError("\u66F4\u65B0\u5305 SHA-256 \u6821\u9A8C\u4E0D\u5339\u914D\uFF0C\u5DF2\u4E2D\u6B62\u66F4\u65B0\u3002");
+        }
+      }
+    }
+    const zipPath = path7.join(tmpDir, "release.zip");
+    const extractDir = path7.join(tmpDir, "extracted");
+    fs4.writeFileSync(zipPath, zipRes.body);
+    extractZip(zipPath, extractDir);
+    const stagedRoot = findPluginRootInDir(extractDir);
+    if (!stagedRoot || !fs4.existsSync(path7.join(stagedRoot, "dist", "server.mjs")) || !fs4.existsSync(path7.join(stagedRoot, "dist", "index.html"))) {
+      throw new UserError("\u66F4\u65B0\u5305\u7ED3\u6784\u4E0D\u5B8C\u6574\uFF08\u7F3A\u5C11 plugin.json \u6216 dist/ \u6784\u5EFA\u4EA7\u7269\uFF09\uFF0C\u5DF2\u4E2D\u6B62\u66F4\u65B0\u3002");
+    }
+    copyTree(stagedRoot, targetRoot);
+    cached2 = {
+      at: Date.now(),
+      info: { ...info, currentVersion: info.latestVersion, hasUpdate: false }
+    };
+    return {
+      ok: true,
+      version: info.latestVersion,
+      message: `\u5DF2\u66F4\u65B0\u5230 v${info.latestVersion}\uFF0C\u8BF7\u5728\u63D2\u4EF6\u9875\u91CD\u8F7D Trailboard \u6216\u91CD\u542F Antigravity \u751F\u6548\u3002`
+    };
+  } finally {
+    fs4.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
 // src/server/modules/dashboard/index.ts
 var viewEnum = external_exports.enum(["board", "project", "conversations", "calendar", "settings"]);
 function createDashboardModule() {
@@ -22664,16 +22862,32 @@ function createDashboardModule() {
         input: { id: external_exports.enum(["deploy", "script", "readme", "skill"]) },
         handler: async ({ id }) => ok("ok", { ok: true, content: readGuideContent(id) })
       });
+      tools.register({
+        name: "app_check_update",
+        title: "\u68C0\u67E5\u63D2\u4EF6\u66F4\u65B0",
+        description: "\u67E5\u8BE2 GitHub Releases \u6700\u65B0\u7248\u672C\u4E0E\u66F4\u65B0\u65E5\u5FD7",
+        appOnly: true,
+        input: { force: external_exports.boolean().optional() },
+        handler: async ({ force }) => ok("ok", { ok: true, update: await checkForUpdate(Boolean(force)) })
+      });
+      tools.register({
+        name: "app_apply_update",
+        title: "\u4E00\u952E\u66F4\u65B0\u63D2\u4EF6",
+        description: "\u4E0B\u8F7D\u6700\u65B0 GitHub Release \u63D2\u4EF6\u5305\u5E76\u6821\u9A8C SHA-256 \u540E\u8986\u76D6\u672C\u5730\u5B89\u88C5\u76EE\u5F55",
+        appOnly: true,
+        input: {},
+        handler: async () => ok("ok", await applyUpdate())
+      });
     },
     async snapshot() {
-      return { guides: listGuides() };
+      return { guides: listGuides(), update: getUpdateSnapshot() };
     }
   };
 }
 
 // src/server/modules/projects/service.ts
-import fs6 from "node:fs";
-import path9 from "node:path";
+import fs7 from "node:fs";
+import path10 from "node:path";
 
 // src/shared/projects.ts
 var ZONE_LABELS = {
@@ -22686,58 +22900,58 @@ var TRASH_RETENTION_DAYS = 30;
 var INVITE_PREFIX = "FQP1:";
 
 // src/server/modules/projects/docs/fs-utils.ts
-import crypto2 from "node:crypto";
-import fs4 from "node:fs";
-import path7 from "node:path";
+import crypto3 from "node:crypto";
+import fs5 from "node:fs";
+import path8 from "node:path";
 function toPosix(p) {
-  return p.split(path7.sep).join("/");
+  return p.split(path8.sep).join("/");
 }
 function sha256(content) {
-  return crypto2.createHash("sha256").update(content, "utf8").digest("hex");
+  return crypto3.createHash("sha256").update(content, "utf8").digest("hex");
 }
 function safeDirName(name) {
   const cleaned = name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").replace(/\s+/g, " ").trim().replace(/[. ]+$/g, "");
   return cleaned.slice(0, 80) || "project";
 }
 function resolveInside(docsDir, rel) {
-  const root = path7.resolve(docsDir);
-  const abs = path7.resolve(root, rel);
-  if (abs !== root && !abs.startsWith(root + path7.sep)) {
+  const root = path8.resolve(docsDir);
+  const abs = path8.resolve(root, rel);
+  if (abs !== root && !abs.startsWith(root + path8.sep)) {
     throw new Error(`\u975E\u6CD5\u6587\u6863\u8DEF\u5F84\uFF1A${rel}`);
   }
   return abs;
 }
 function writeDoc(docsDir, rel, content) {
   const abs = resolveInside(docsDir, rel);
-  fs4.mkdirSync(path7.dirname(abs), { recursive: true });
-  fs4.writeFileSync(abs, content, "utf8");
+  fs5.mkdirSync(path8.dirname(abs), { recursive: true });
+  fs5.writeFileSync(abs, content, "utf8");
 }
 function removeDoc(docsDir, rel) {
   try {
-    fs4.unlinkSync(resolveInside(docsDir, rel));
+    fs5.unlinkSync(resolveInside(docsDir, rel));
   } catch {
   }
 }
 function norm(p) {
-  const r = path7.resolve(p);
+  const r = path8.resolve(p);
   return process.platform === "win32" ? r.toLowerCase() : r;
 }
 function isPathInside(child, parent) {
   const c = norm(child);
   const p = norm(parent);
-  return c === p || c.startsWith(p.endsWith(path7.sep) ? p : p + path7.sep);
+  return c === p || c.startsWith(p.endsWith(path8.sep) ? p : p + path8.sep);
 }
 function isEmptyDir(dir) {
   try {
-    return fs4.readdirSync(dir).length === 0;
+    return fs5.readdirSync(dir).length === 0;
   } catch {
     return true;
   }
 }
 
 // src/server/modules/projects/docs/scanner.ts
-import fs5 from "node:fs";
-import path8 from "node:path";
+import fs6 from "node:fs";
+import path9 from "node:path";
 import { pathToFileURL as pathToFileURL2 } from "node:url";
 var MAX_DEPTH = 3;
 var MAX_DOCS = 300;
@@ -22751,10 +22965,10 @@ function conflictPathFor(rel) {
 }
 function readTitle(absPath) {
   try {
-    const fd = fs5.openSync(absPath, "r");
+    const fd = fs6.openSync(absPath, "r");
     const buf = Buffer.alloc(4096);
-    const n = fs5.readSync(fd, buf, 0, buf.length, 0);
-    fs5.closeSync(fd);
+    const n = fs6.readSync(fd, buf, 0, buf.length, 0);
+    fs6.closeSync(fd);
     const head = buf.subarray(0, n).toString("utf8").replace(/^\uFEFF/, "");
     const m = head.match(/^#\s+(.+?)\s*#*\s*$/m);
     return m ? m[1].trim() : void 0;
@@ -22772,27 +22986,27 @@ function groupFor(rel) {
 }
 function scanDocs(docsDir) {
   if (!docsDir) return { docs: [], error: "\u672A\u8BBE\u7F6E\u6587\u6863\u76EE\u5F55" };
-  if (!fs5.existsSync(docsDir)) return { docs: [], error: `\u6587\u6863\u76EE\u5F55\u4E0D\u5B58\u5728\uFF1A${docsDir}` };
+  if (!fs6.existsSync(docsDir)) return { docs: [], error: `\u6587\u6863\u76EE\u5F55\u4E0D\u5B58\u5728\uFF1A${docsDir}` };
   const out = [];
   const walk = (dir, depth) => {
     let entries;
     try {
-      entries = fs5.readdirSync(dir, { withFileTypes: true });
+      entries = fs6.readdirSync(dir, { withFileTypes: true });
     } catch {
       return;
     }
     for (const ent of entries) {
       if (out.length >= MAX_DOCS) return;
       if (ent.name.startsWith(".")) continue;
-      const abs = path8.join(dir, ent.name);
+      const abs = path9.join(dir, ent.name);
       if (ent.isDirectory()) {
         if (depth < MAX_DEPTH && !SKIP_DIRS.has(ent.name)) walk(abs, depth + 1);
         continue;
       }
       if (!ent.isFile() || !ent.name.toLowerCase().endsWith(".md")) continue;
       try {
-        const st = fs5.statSync(abs);
-        const rel = toPosix(path8.relative(docsDir, abs));
+        const st = fs6.statSync(abs);
+        const rel = toPosix(path9.relative(docsDir, abs));
         out.push({
           path: rel,
           name: ent.name,
@@ -22822,7 +23036,7 @@ function readSyncableDocs(docsDir) {
   for (const d of scanDocs(docsDir).docs) {
     if (d.conflict) continue;
     try {
-      const content = fs5.readFileSync(d.absPath, "utf8");
+      const content = fs6.readFileSync(d.absPath, "utf8");
       map.set(d.path, { content, hash: sha256(content) });
     } catch {
     }
@@ -22889,20 +23103,20 @@ var ProjectsService = class {
     const s = this.settings.get();
     const title = input.title.trim();
     if (!title) throw new UserError("\u9879\u76EE\u6807\u9898\u4E0D\u80FD\u4E3A\u7A7A");
-    const rootDir = input.rootDir ? path9.resolve(input.rootDir) : void 0;
-    let docsDir = input.docsDir ? path9.resolve(input.docsDir) : rootDir ? path9.join(rootDir, "docs") : path9.join(s.projectsRoot, safeDirName(title));
+    const rootDir = input.rootDir ? path10.resolve(input.rootDir) : void 0;
+    let docsDir = input.docsDir ? path10.resolve(input.docsDir) : rootDir ? path10.join(rootDir, "docs") : path10.join(s.projectsRoot, safeDirName(title));
     const all = this.store.load();
-    const clash = all.find((p) => !p.deletedAt && path9.resolve(p.docsDir) === docsDir);
+    const clash = all.find((p) => !p.deletedAt && path10.resolve(p.docsDir) === docsDir);
     if (clash) {
       if (input.docsDir || rootDir) throw new UserError(`\u8BE5\u6587\u6863\u76EE\u5F55\u5DF2\u5C5E\u4E8E\u9879\u76EE\u300C${clash.title}\u300D`);
       docsDir = `${docsDir} (${Date.now().toString(36).slice(-4)})`;
     }
-    fs6.mkdirSync(docsDir, { recursive: true });
+    fs7.mkdirSync(docsDir, { recursive: true });
     const mainDoc = toPosix(input.mainDoc || DEFAULT_MAIN_DOC);
     const mainAbs = resolveInside(docsDir, mainDoc);
-    if (!fs6.existsSync(mainAbs)) {
-      fs6.mkdirSync(path9.dirname(mainAbs), { recursive: true });
-      fs6.writeFileSync(mainAbs, introTemplate(title, input.intro), "utf8");
+    if (!fs7.existsSync(mainAbs)) {
+      fs7.mkdirSync(path10.dirname(mainAbs), { recursive: true });
+      fs7.writeFileSync(mainAbs, introTemplate(title, input.intro), "utf8");
     }
     const now = (/* @__PURE__ */ new Date()).toISOString();
     const project = {
@@ -22934,16 +23148,16 @@ var ProjectsService = class {
     const renamed = patch.title !== void 0 && patch.title.trim() && patch.title.trim() !== cur.title;
     if (renamed && cur.share) this.hooks?.assertCanRename(cur);
     let docsDir = cur.docsDir;
-    if (patch.docsDir && path9.resolve(patch.docsDir) !== path9.resolve(cur.docsDir)) {
-      docsDir = path9.resolve(patch.docsDir);
-      fs6.mkdirSync(docsDir, { recursive: true });
+    if (patch.docsDir && path10.resolve(patch.docsDir) !== path10.resolve(cur.docsDir)) {
+      docsDir = path10.resolve(patch.docsDir);
+      fs7.mkdirSync(docsDir, { recursive: true });
       if (opts.moveDocs) moveMarkdown(cur.docsDir, docsDir);
     }
     const next = this.store.update((list) => {
       const p = list.find((x) => x.id === id);
       if (renamed) p.title = patch.title.trim();
       if (patch.zone) p.zone = patch.zone;
-      if (patch.rootDir !== void 0) p.rootDir = patch.rootDir ? path9.resolve(patch.rootDir) : void 0;
+      if (patch.rootDir !== void 0) p.rootDir = patch.rootDir ? path10.resolve(patch.rootDir) : void 0;
       if (patch.mainDoc) p.mainDoc = toPosix(patch.mainDoc);
       p.docsDir = docsDir;
       p.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -23062,30 +23276,30 @@ var ProjectsService = class {
 };
 function normalizeDocRefs(docsDir, docs) {
   if (!docs?.length) return void 0;
-  return docs.map((d) => path9.isAbsolute(d) ? toPosix(path9.relative(docsDir, d)) : toPosix(d));
+  return docs.map((d) => path10.isAbsolute(d) ? toPosix(path10.relative(docsDir, d)) : toPosix(d));
 }
 function moveMarkdown(fromDir, toDir) {
   for (const doc of scanDocs(fromDir).docs) {
     const target = resolveInside(toDir, doc.path);
-    if (fs6.existsSync(target)) continue;
-    fs6.mkdirSync(path9.dirname(target), { recursive: true });
-    fs6.copyFileSync(doc.absPath, target);
-    fs6.unlinkSync(doc.absPath);
+    if (fs7.existsSync(target)) continue;
+    fs7.mkdirSync(path10.dirname(target), { recursive: true });
+    fs7.copyFileSync(doc.absPath, target);
+    fs7.unlinkSync(doc.absPath);
   }
   if (isEmptyDir(fromDir)) {
     try {
-      fs6.rmdirSync(fromDir);
+      fs7.rmdirSync(fromDir);
     } catch {
     }
   }
 }
 
 // src/server/modules/projects/sharing/sharing-service.ts
-import fs8 from "node:fs";
-import path10 from "node:path";
+import fs9 from "node:fs";
+import path11 from "node:path";
 
 // src/server/modules/projects/docs/doc-sync.ts
-import fs7 from "node:fs";
+import fs8 from "node:fs";
 var CONFLICT_MARK = "conflict:";
 function planDocSync(docsDir, local, remote, state) {
   const plan = { puts: [], gets: [], conflictGets: [], deletesRemote: [], deletesLocal: [], settle: {} };
@@ -23097,7 +23311,7 @@ function planDocSync(docsDir, local, remote, state) {
     const put = (baseHash) => plan.puts.push({ path: p, content: local.get(p).content, baseHash });
     if (S?.startsWith(CONFLICT_MARK)) {
       const marker = S.slice(CONFLICT_MARK.length);
-      if (fs7.existsSync(resolveInside(docsDir, conflictPathFor(p)))) {
+      if (fs8.existsSync(resolveInside(docsDir, conflictPathFor(p)))) {
         if (R && R !== marker) plan.conflictGets.push(p);
         continue;
       }
@@ -23136,7 +23350,7 @@ function planDocSync(docsDir, local, remote, state) {
 }
 async function syncDocs(opts) {
   const { client, auth: auth2, remoteId, member, docsDir } = opts;
-  fs7.mkdirSync(docsDir, { recursive: true });
+  fs8.mkdirSync(docsDir, { recursive: true });
   const local = readSyncableDocs(docsDir);
   const remote = new Map(opts.remoteIndex.map((d) => [d.path, d.hash]));
   const state = { ...opts.state };
@@ -23372,7 +23586,7 @@ var SharingService = class {
       return { project: p, invite: this.inviteFor(p) };
     }
     const { url, secret } = this.settings.get().backend;
-    if (!url || !secret) throw new UserError("\u8BF7\u5148\u5728\u300C\u8BBE\u7F6E \u2192 \u534F\u4F5C\u540E\u7AEF\u300D\u4E2D\u586B\u5199 Apps Script \u5730\u5740\u548C\u4E3B\u5BC6\u94A5");
+    if (!url || !secret) throw new UserError("\u8BF7\u5148\u5728\u300C\u8BBE\u7F6E \u2192 \u5F00\u53D1\u8005\u9009\u9879 \u2192 \u534F\u4F5C\u540E\u7AEF\u300D\u4E2D\u586B\u5199 Apps Script \u5730\u5740\u548C\u4E3B\u5BC6\u94A5");
     const rp = await this.client.publish(url, secret, {
       title: p.title,
       owner: this.member(),
@@ -23446,14 +23660,14 @@ var SharingService = class {
       createdAt: now,
       updatedAt: now
     };
-    fs8.mkdirSync(project.docsDir, { recursive: true });
+    fs9.mkdirSync(project.docsDir, { recursive: true });
     this.projects.insert(project);
     await this.syncOne(project, rp).catch((err) => this.markError(project.id, err));
     return this.projects.require(project.id);
   }
   pickDocsDir(title) {
     const root = this.settings.get().projectsRoot;
-    const base = path10.join(root, safeDirName(title));
+    const base = path11.join(root, safeDirName(title));
     if (isEmptyDir(base)) return base;
     for (let i = 2; i < 100; i++) {
       const candidate = `${base} (\u5171\u4EAB${i === 2 ? "" : i - 1})`;
@@ -23569,11 +23783,11 @@ function stripLocal(e) {
 }
 
 // src/server/modules/projects/store.ts
-import path12 from "node:path";
+import path13 from "node:path";
 
 // src/server/modules/projects/legacy-migration.ts
-import fs9 from "node:fs";
-import path11 from "node:path";
+import fs10 from "node:fs";
+import path12 from "node:path";
 function legacyIntro(lp) {
   const lines = [`# ${lp.name}`, "", "## \u4EA7\u54C1\u7406\u5FF5", "", lp.description || "\uFF08\u5F85\u8865\u5145\uFF09", ""];
   const tasks = lp.tasks || [];
@@ -23594,12 +23808,12 @@ function migrateLegacyProjects(legacyPath, projectsRoot, memberName) {
   for (const lp of legacy) {
     if ((lp.description || "").startsWith("\u793A\u4F8B\u9879\u76EE")) continue;
     const now = (/* @__PURE__ */ new Date()).toISOString();
-    const docsDir = path11.join(projectsRoot, safeDirName(lp.name));
+    const docsDir = path12.join(projectsRoot, safeDirName(lp.name));
     const zone = lp.status === "paused" ? "parked" : lp.status === "completed" ? "archived" : "active";
     try {
-      fs9.mkdirSync(docsDir, { recursive: true });
-      const intro = path11.join(docsDir, DEFAULT_MAIN_DOC);
-      if (!fs9.existsSync(intro)) fs9.writeFileSync(intro, legacyIntro(lp), "utf8");
+      fs10.mkdirSync(docsDir, { recursive: true });
+      const intro = path12.join(docsDir, DEFAULT_MAIN_DOC);
+      if (!fs10.existsSync(intro)) fs10.writeFileSync(intro, legacyIntro(lp), "utf8");
     } catch {
     }
     out.push({
@@ -23627,17 +23841,17 @@ function migrateLegacyProjects(legacyPath, projectsRoot, memberName) {
 }
 
 // src/server/modules/projects/store.ts
-import fs10 from "node:fs";
+import fs11 from "node:fs";
 var ProjectStore = class {
   constructor(dataDir, settings) {
     this.settings = settings;
-    this.boardPath = path12.join(dataDir, "board.json");
-    this.legacyPath = path12.join(dataDir, "projects.json");
+    this.boardPath = path13.join(dataDir, "board.json");
+    this.legacyPath = path13.join(dataDir, "projects.json");
   }
   boardPath;
   legacyPath;
   load() {
-    if (!fs10.existsSync(this.boardPath)) {
+    if (!fs11.existsSync(this.boardPath)) {
       const s = this.settings.get();
       const migrated = migrateLegacyProjects(this.legacyPath, s.projectsRoot, s.memberName);
       this.save(migrated);
@@ -23750,9 +23964,9 @@ function registerProjectTools({ tools, service, view }) {
     title: "\u6309\u8DEF\u5F84\u67E5\u627E\u9879\u76EE",
     description: "\u6839\u636E\u5F53\u524D\u5DE5\u4F5C\u533A\u6216\u6587\u4EF6\u8DEF\u5F84\u627E\u5230\u5BF9\u5E94\u7684\u770B\u677F\u9879\u76EE\uFF08\u5339\u914D\u4EE3\u7801\u76EE\u5F55\u6216\u6587\u6863\u76EE\u5F55\uFF09\u3002\u5728\u9879\u76EE\u91CC\u5F00\u59CB\u5DE5\u4F5C\u524D\u5148\u8C03\u7528\u3002",
     input: { path: external_exports.string().min(1).describe("\u5DE5\u4F5C\u533A\u6839\u76EE\u5F55\u6216\u4EFB\u610F\u6587\u4EF6\u7684\u7EDD\u5BF9\u8DEF\u5F84") },
-    handler: async ({ path: path13 }) => {
-      const p = service.find({ path: path13 });
-      if (!p) return ok(`\u6CA1\u6709\u9879\u76EE\u5339\u914D ${path13}\u3002\u5982\u9700\u8DDF\u8E2A\uFF0C\u53EF\u8C03\u7528 register_project \u767B\u8BB0\u3002`, { ok: true, project: null });
+    handler: async ({ path: path14 }) => {
+      const p = service.find({ path: path14 });
+      if (!p) return ok(`\u6CA1\u6709\u9879\u76EE\u5339\u914D ${path14}\u3002\u5982\u9700\u8DDF\u8E2A\uFF0C\u53EF\u8C03\u7528 register_project \u767B\u8BB0\u3002`, { ok: true, project: null });
       return ok(`\u5339\u914D\u5230\u9879\u76EE\u300C${p.title}\u300D\uFF08id=${p.id}\uFF0C${ZONE_LABELS[p.zone]}\uFF09`, { ok: true, project: await view(p) });
     }
   });
@@ -24038,7 +24252,7 @@ function createProjectsModule() {
 async function main() {
   const dataDir = resolveDataDir();
   const server = new McpServer(
-    { name: "trailboard", version: "1.0.0" },
+    { name: "trailboard", version: APP_VERSION },
     { capabilities: { tools: { listChanged: true } } }
   );
   const settings = new SettingsStore(dataDir);
