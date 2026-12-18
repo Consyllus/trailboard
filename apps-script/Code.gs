@@ -104,7 +104,7 @@ function doGet(e) {
 // ---------- 表格存储（每张表第一行为表头） ----------
 
 const SHEETS = {
-  projects: ['id', 'token', 'title', 'owner', 'mainDoc', 'createdAt', 'updatedAt', 'deleted'],
+  projects: ['id', 'token', 'title', 'owner', 'mainDoc', 'createdAt', 'updatedAt', 'deleted', 'repoUrl'],
   timeline: ['id', 'projectId', 'at', 'author', 'text', 'docs', 'source', 'conversationId'],
   members: ['projectId', 'name', 'role', 'joinedAt', 'lastSeenAt', 'running', 'runningAt'],
   docs: ['projectId', 'path', 'fileId', 'hash', 'mtime', 'size', 'updatedBy', 'deleted'],
@@ -129,6 +129,8 @@ function sheet(name) {
     sh.setFrozenRows(1);
     const blank = ss.getSheetByName('Sheet1') || ss.getSheetByName('工作表1');
     if (blank && ss.getSheets().length > 1) ss.deleteSheet(blank);
+  } else if (sh.getLastColumn() < SHEETS[name].length) {
+    sh.getRange(1, 1, 1, SHEETS[name].length).setValues([SHEETS[name]]);
   }
   return sh;
 }
@@ -275,6 +277,7 @@ function serializeProject(project, includeToken) {
     title: project.title,
     owner: project.owner,
     mainDoc: project.mainDoc || undefined,
+    repoUrl: project.repoUrl || undefined,
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
     deleted: truthy(project.deleted),
@@ -345,6 +348,7 @@ function handleProjectAction(action, body) {
           title: String(body.title || '未命名项目'),
           owner: String(body.owner || '所有者'),
           mainDoc: String(body.mainDoc || ''),
+          repoUrl: String(body.repoUrl || ''),
           createdAt: now,
           updatedAt: now,
           deleted: 'FALSE',

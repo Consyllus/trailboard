@@ -318,6 +318,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.repo-link {
+  text-align: left;
+  align-self: flex-start;
+  max-width: 100%;
+}
 .section {
   display: flex;
   flex-direction: column;

@@ -31,6 +31,7 @@ export interface RegisterInput {
   title: string;
   rootDir?: string;
   docsDir?: string;
+  repoUrl?: string;
   mainDoc?: string;
   zone?: ProjectZone;
   intro?: string;
@@ -144,6 +145,7 @@ export class ProjectsService {
       zone: input.zone || 'active',
       docsDir,
       rootDir,
+      ...(input.repoUrl?.trim() ? { repoUrl: input.repoUrl.trim() } : {}),
       mainDoc,
       conversationIds: [],
       timeline: [
@@ -165,7 +167,7 @@ export class ProjectsService {
 
   async update(
     id: string,
-    patch: { title?: string; zone?: ProjectZone; docsDir?: string; rootDir?: string; mainDoc?: string },
+    patch: { title?: string; zone?: ProjectZone; docsDir?: string; rootDir?: string; repoUrl?: string; mainDoc?: string },
     opts: { moveDocs?: boolean } = {}
   ): Promise<ProjectItem> {
     const cur = this.require(id);
@@ -184,6 +186,7 @@ export class ProjectsService {
       if (renamed) p.title = patch.title!.trim();
       if (patch.zone) p.zone = patch.zone;
       if (patch.rootDir !== undefined) p.rootDir = patch.rootDir ? path.resolve(patch.rootDir) : undefined;
+      if (patch.repoUrl !== undefined) p.repoUrl = patch.repoUrl.trim() || undefined;
       if (patch.mainDoc) p.mainDoc = toPosix(patch.mainDoc);
       p.docsDir = docsDir;
       p.updatedAt = new Date().toISOString();

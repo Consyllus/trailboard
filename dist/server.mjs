@@ -23157,6 +23157,7 @@ var ProjectsService = class {
       zone: input.zone || "active",
       docsDir,
       rootDir,
+      ...input.repoUrl?.trim() ? { repoUrl: input.repoUrl.trim() } : {},
       mainDoc,
       conversationIds: [],
       timeline: [
@@ -23190,6 +23191,7 @@ var ProjectsService = class {
       if (renamed) p.title = patch.title.trim();
       if (patch.zone) p.zone = patch.zone;
       if (patch.rootDir !== void 0) p.rootDir = patch.rootDir ? path10.resolve(patch.rootDir) : void 0;
+      if (patch.repoUrl !== void 0) p.repoUrl = patch.repoUrl.trim() || void 0;
       if (patch.mainDoc) p.mainDoc = toPosix(patch.mainDoc);
       p.docsDir = docsDir;
       p.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -23623,6 +23625,7 @@ var SharingService = class {
       title: p.title,
       owner: this.member(),
       mainDoc: p.mainDoc,
+      repoUrl: p.repoUrl,
       timeline: p.timeline.map(stripLocal)
     });
     if (!rp.token) throw new UserError("\u534F\u4F5C\u540E\u7AEF\u6CA1\u6709\u8FD4\u56DE\u9879\u76EE\u4EE4\u724C\uFF0C\u8BF7\u786E\u8BA4 Code.gs \u4E3A v2 \u7248\u672C");
@@ -23676,6 +23679,7 @@ var SharingService = class {
       title: rp.title,
       zone: "active",
       docsDir: this.pickDocsDir(rp.title),
+      ...rp.repoUrl ? { repoUrl: rp.repoUrl } : {},
       mainDoc: rp.mainDoc || DEFAULT_MAIN_DOC,
       conversationIds: [],
       timeline: rp.timeline.slice().sort(byTime),
@@ -23777,6 +23781,7 @@ var SharingService = class {
       const remoteIds = new Set(rp.timeline.map((e) => e.id));
       const pending = x.timeline.filter((e) => e.pending && !remoteIds.has(e.id));
       x.title = rp.title;
+      if (rp.repoUrl !== void 0) x.repoUrl = rp.repoUrl || void 0;
       x.timeline = [...rp.timeline, ...pending].sort(byTime);
       x.share = {
         ...x.share,
@@ -23953,6 +23958,7 @@ function formatProjectContext(v, opts) {
     `- \u5171\u4EAB\uFF1A${shareLabel(v)}${v.share?.members?.length ? `\uFF1B\u6210\u5458\uFF1A${v.share.members.map((m) => m.name).join("\u3001")}` : ""}`,
     `- \u6587\u6863\u76EE\u5F55\uFF1A${v.docsDir}`,
     ...v.rootDir ? [`- \u4EE3\u7801\u76EE\u5F55\uFF1A${v.rootDir}`] : [],
+    ...v.repoUrl ? [`- \u8FDC\u7A0B\u4ED3\u5E93\uFF1A${v.repoUrl}`] : [],
     `- \u4E3B\u6587\u6863\uFF1A${v.mainDocInfo?.path || "\uFF08\u65E0\uFF09"}`,
     ...v.share?.syncError ? [`- \u540C\u6B65\u5F02\u5E38\uFF1A${v.share.syncError}`] : [],
     "",
@@ -24024,6 +24030,7 @@ function registerProjectTools({ tools, service, view }) {
       title: external_exports.string().min(1).describe("\u9879\u76EE\u6807\u9898"),
       rootDir: external_exports.string().optional().describe("\u4EE3\u7801\u4ED3\u5E93\u6839\u76EE\u5F55\uFF08\u7EDD\u5BF9\u8DEF\u5F84\uFF09"),
       docsDir: external_exports.string().optional().describe("\u6587\u6863\u76EE\u5F55\uFF08\u7EDD\u5BF9\u8DEF\u5F84\uFF09\uFF0C\u8986\u76D6\u9ED8\u8BA4\u503C"),
+      repoUrl: external_exports.string().optional().describe("\u8FDC\u7A0B\u4ED3\u5E93\u94FE\u63A5\uFF08\u5982 https://github.com/owner/repo\uFF09"),
       mainDoc: external_exports.string().optional().describe("\u4E3B\u6587\u6863\u76F8\u5BF9\u8DEF\u5F84\uFF0C\u9ED8\u8BA4 \u9879\u76EE\u4ECB\u7ECD.md"),
       intro: external_exports.string().optional().describe("\u65B0\u5EFA\u4E3B\u6587\u6863\u65F6\u5199\u5165\u7684\u4EA7\u54C1\u7406\u5FF5"),
       zone: zoneEnum.optional()
@@ -24044,6 +24051,7 @@ function registerProjectTools({ tools, service, view }) {
       docsDir: external_exports.string().optional().describe("\u65B0\u7684\u6587\u6863\u76EE\u5F55\uFF08\u4F8B\u5982\u9879\u76EE\u6B63\u5F0F\u5F00\u5DE5\u540E\u6307\u5411\u4EE3\u7801\u4ED3\u5E93\u7684 docs\uFF09"),
       moveDocs: external_exports.boolean().optional().describe("\u6539\u6587\u6863\u76EE\u5F55\u65F6\uFF0C\u662F\u5426\u628A\u539F\u76EE\u5F55\u4E2D\u7684 md \u4E00\u8D77\u642C\u8FC7\u53BB"),
       rootDir: external_exports.string().optional(),
+      repoUrl: external_exports.string().optional().describe("\u8FDC\u7A0B\u4ED3\u5E93\u94FE\u63A5\uFF0C\u4F20\u7A7A\u5B57\u7B26\u4E32\u6E05\u9664"),
       mainDoc: external_exports.string().optional()
     },
     handler: async ({ projectId, moveDocs, ...patch }) => {

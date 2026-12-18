@@ -68,6 +68,7 @@ export function registerProjectTools({ tools, service, view }: ProjectToolDeps):
       title: z.string().min(1).describe('项目标题'),
       rootDir: z.string().optional().describe('代码仓库根目录（绝对路径）'),
       docsDir: z.string().optional().describe('文档目录（绝对路径），覆盖默认值'),
+      repoUrl: z.string().optional().describe('远程仓库链接（如 https://github.com/owner/repo）'),
       mainDoc: z.string().optional().describe('主文档相对路径，默认 项目介绍.md'),
       intro: z.string().optional().describe('新建主文档时写入的产品理念'),
       zone: zoneEnum.optional(),
@@ -90,6 +91,7 @@ export function registerProjectTools({ tools, service, view }: ProjectToolDeps):
       docsDir: z.string().optional().describe('新的文档目录（例如项目正式开工后指向代码仓库的 docs）'),
       moveDocs: z.boolean().optional().describe('改文档目录时，是否把原目录中的 md 一起搬过去'),
       rootDir: z.string().optional(),
+      repoUrl: z.string().optional().describe('远程仓库链接，传空字符串清除'),
       mainDoc: z.string().optional(),
     },
     handler: async ({ projectId, moveDocs, ...patch }) => {

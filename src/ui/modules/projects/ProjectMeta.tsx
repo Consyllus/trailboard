@@ -36,7 +36,7 @@ export function buildProjectMenu(
     onClick: () => void actions.move(p, z),
   }));
   items.push({ label: '重命名', onClick: () => openModal('rename', p), disabled: isCollaborator });
-  items.push({ label: '文档目录…', onClick: () => openModal('relocate', p) });
+  items.push({ label: '目录与仓库…', onClick: () => openModal('relocate', p) });
   if (!isCollaborator) items.push({ label: p.share ? '分享 / 邀请码' : '分享给朋友', onClick: () => openModal('share', p) });
   items.push({
     label: isCollaborator ? '退出并移到垃圾箱' : '删除（移到垃圾箱）',

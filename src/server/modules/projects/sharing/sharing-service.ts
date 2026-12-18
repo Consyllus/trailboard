@@ -121,6 +121,7 @@ export class SharingService implements ProjectSyncHooks {
       title: p.title,
       owner: this.member(),
       mainDoc: p.mainDoc,
+      repoUrl: p.repoUrl,
       timeline: p.timeline.map(stripLocal),
     });
     if (!rp.token) throw new UserError('协作后端没有返回项目令牌，请确认 Code.gs 为 v2 版本');
@@ -182,6 +183,7 @@ export class SharingService implements ProjectSyncHooks {
       title: rp.title,
       zone: 'active',
       docsDir: this.pickDocsDir(rp.title),
+      ...(rp.repoUrl ? { repoUrl: rp.repoUrl } : {}),
       mainDoc: rp.mainDoc || DEFAULT_MAIN_DOC,
       conversationIds: [],
       timeline: rp.timeline.slice().sort(byTime),
@@ -291,6 +293,7 @@ export class SharingService implements ProjectSyncHooks {
       const remoteIds = new Set(rp.timeline.map((e) => e.id));
       const pending = x.timeline.filter((e) => e.pending && !remoteIds.has(e.id));
       x.title = rp.title;
+      if (rp.repoUrl !== undefined) x.repoUrl = rp.repoUrl || undefined;
       x.timeline = [...rp.timeline, ...pending].sort(byTime);
       x.share = {
         ...x.share!,

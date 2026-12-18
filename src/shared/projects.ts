@@ -70,6 +70,8 @@ export interface ProjectItem {
   zone: ProjectZone;
   docsDir: string;
   rootDir?: string;
+  /** 远程仓库链接（如 https://github.com/owner/repo） */
+  repoUrl?: string;
   mainDoc?: string;
   conversationIds: string[];
   timeline: TimelineEntry[];

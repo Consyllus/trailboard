@@ -26,12 +26,12 @@ export function useProjectActions() {
   );
 
   return {
-    create: (args: { title: string; intro?: string; rootDir?: string; docsDir?: string }) =>
+    create: (args: { title: string; intro?: string; rootDir?: string; docsDir?: string; repoUrl?: string }) =>
       run('register_project', args, '已创建项目'),
     rename: (p: ProjectView, title: string) => run('update_project', { projectId: p.id, title }, '已改名'),
     move: (p: ProjectView, zone: ProjectZone) => run('update_project', { projectId: p.id, zone }),
-    relocate: (p: ProjectView, docsDir: string, moveDocs: boolean) =>
-      run('update_project', { projectId: p.id, docsDir, moveDocs }, '已更新文档目录'),
+    relocate: (p: ProjectView, args: { docsDir?: string; moveDocs?: boolean; repoUrl?: string }) =>
+      run('update_project', { projectId: p.id, ...args }, '已保存项目路径与仓库'),
     trash: (p: ProjectView) => run('delete_project', { projectId: p.id }, `已把「${p.title}」移到垃圾箱`),
     restore: (p: ProjectView) => run('restore_project', { projectId: p.id }, '已恢复'),
     purge: (p: ProjectView) => run('delete_project', { projectId: p.id, permanent: true }, '已彻底删除'),

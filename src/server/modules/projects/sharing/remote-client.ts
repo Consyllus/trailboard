@@ -18,6 +18,7 @@ export interface RemoteProject {
   title: string;
   owner: string;
   mainDoc?: string;
+  repoUrl?: string;
   /** 仅在用所有者主密钥访问时返回 */
   token?: string;
   createdAt: string;
@@ -90,7 +91,7 @@ export const remoteClient = {
     };
   },
 
-  async publish(url: string, secret: string, input: { title: string; owner: string; mainDoc?: string; timeline: TimelineEntry[] }) {
+  async publish(url: string, secret: string, input: { title: string; owner: string; mainDoc?: string; repoUrl?: string; timeline: TimelineEntry[] }) {
     const data = await post(url, { action: 'project.publish', secret, ...input });
     return data.project as RemoteProject;
   },

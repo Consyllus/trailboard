@@ -9,6 +9,7 @@ export const NewProjectModal: React.FC<{ onClose: () => void; projectsRoot: stri
   const [intro, setIntro] = useState('');
   const [where, setWhere] = useState<'board' | 'repo'>('board');
   const [rootDir, setRootDir] = useState('');
+  const [repoUrl, setRepoUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const valid = title.trim() && (where === 'board' || rootDir.trim());
 
@@ -27,6 +28,7 @@ export const NewProjectModal: React.FC<{ onClose: () => void; projectsRoot: stri
               const res = await actions.create({
                 title: title.trim(),
                 intro: intro.trim() || undefined,
+                repoUrl: repoUrl.trim() || undefined,
                 ...(where === 'repo' ? { rootDir: rootDir.trim() } : {}),
               });
               setBusy(false);
@@ -60,6 +62,15 @@ export const NewProjectModal: React.FC<{ onClose: () => void; projectsRoot: stri
           <input className="input mono" value={rootDir} onChange={(e) => setRootDir(e.target.value)} placeholder="C:\code\my-project" />
         )}
       </div>
+      <label className="field">
+        <span className="field-label">远程仓库链接（可选）</span>
+        <input
+          className="input mono"
+          value={repoUrl}
+          onChange={(e) => setRepoUrl(e.target.value)}
+          placeholder="https://github.com/owner/repo"
+        />
+      </label>
     </Modal>
   );
 };
@@ -127,18 +138,28 @@ export const RelocateModal: React.FC<{ project: ProjectView; onClose: () => void
   const actions = useProjectActions();
   const [dir, setDir] = useState(project.docsDir);
   const [move, setMove] = useState(true);
+  const [repoUrl, setRepoUrl] = useState(project.repoUrl || '');
+  const dirChanged = Boolean(dir.trim()) && dir.trim() !== project.docsDir;
+  const repoChanged = repoUrl.trim() !== (project.repoUrl || '');
   return (
     <Modal
-      title="文档目录"
+      title="文档目录与远程仓库"
       onClose={onClose}
       footer={
         <>
           <button className="btn" onClick={onClose}>取消</button>
           <button
             className="btn primary"
-            disabled={!dir.trim() || dir.trim() === project.docsDir}
+            disabled={!dir.trim() || (!dirChanged && !repoChanged)}
             onClick={async () => {
-              if (await actions.relocate(project, dir.trim(), move)) onClose();
+              if (
+                await actions.relocate(project, {
+                  ...(dirChanged ? { docsDir: dir.trim(), moveDocs: move } : {}),
+                  ...(repoChanged ? { repoUrl: repoUrl.trim() } : {}),
+                })
+              ) {
+                onClose();
+              }
             }}
           >
             保存
@@ -146,11 +167,24 @@ export const RelocateModal: React.FC<{ project: ProjectView; onClose: () => void
         </>
       }
     >
-      <p className="muted small">项目正式开工后，可以把文档目录改到代码仓库里（例如 仓库/docs）。</p>
-      <input className="input mono" value={dir} onChange={(e) => setDir(e.target.value)} />
-      <label className="radio">
-        <input type="checkbox" checked={move} onChange={(e) => setMove(e.target.checked)} />
-        <span>把原目录里的 md 一起搬过去</span>
+      <label className="field">
+        <span className="field-label">文档目录（正式开工后可指向 仓库/docs）</span>
+        <input className="input mono" value={dir} onChange={(e) => setDir(e.target.value)} />
+      </label>
+      {dirChanged && (
+        <label className="radio">
+          <input type="checkbox" checked={move} onChange={(e) => setMove(e.target.checked)} />
+          <span>把原目录里的 md 一起搬过去</span>
+        </label>
+      )}
+      <label className="field">
+        <span className="field-label">远程仓库链接（可选）</span>
+        <input
+          className="input mono"
+          value={repoUrl}
+          onChange={(e) => setRepoUrl(e.target.value)}
+          placeholder="https://github.com/owner/repo"
+        />
       </label>
     </Modal>
   );

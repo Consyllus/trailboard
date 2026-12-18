@@ -11,7 +11,7 @@ import { useProjectActions } from './use-project-actions.js';
 
 /** 项目详情页：全部 md 文档 + 完整时间线 */
 export const ProjectDetail: React.FC<{ projectId: string }> = ({ projectId }) => {
-  const { snapshot, navigate } = useDashboard();
+  const { snapshot, navigate, openExternal } = useDashboard();
   const actions = useProjectActions();
   const { open, element } = useProjectModals();
   const project = snapshot.projects.items.find((p) => p.id === projectId);
@@ -47,6 +47,15 @@ export const ProjectDetail: React.FC<{ projectId: string }> = ({ projectId }) =>
       <div className="mono muted small path-line" title={project.docsDir}>
         {project.docsDir} · {project.docs.length} 个文档
       </div>
+      {project.repoUrl && (
+        <button
+          className="link-btn mono muted small path-line repo-link"
+          title={project.repoUrl}
+          onClick={() => void openExternal(project.repoUrl!)}
+        >
+          {project.repoUrl.replace(/^https?:\/\//i, '')} ↗
+        </button>
+      )}
 
       {share?.syncError && <div className="notice">同步异常：{share.syncError}</div>}
       {share?.revoked && <div className="notice">所有者已停止共享该项目，本地副本仍可查看。</div>}

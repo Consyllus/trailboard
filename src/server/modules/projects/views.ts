@@ -56,6 +56,7 @@ export function formatProjectContext(v: ProjectView, opts: { timelineDays: numbe
     `- 共享：${shareLabel(v)}${v.share?.members?.length ? `；成员：${v.share.members.map((m) => m.name).join('、')}` : ''}`,
     `- 文档目录：${v.docsDir}`,
     ...(v.rootDir ? [`- 代码目录：${v.rootDir}`] : []),
+    ...(v.repoUrl ? [`- 远程仓库：${v.repoUrl}`] : []),
     `- 主文档：${v.mainDocInfo?.path || '（无）'}`,
     ...(v.share?.syncError ? [`- 同步异常：${v.share.syncError}`] : []),
     '',
