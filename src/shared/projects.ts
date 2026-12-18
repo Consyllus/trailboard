@@ -64,6 +64,26 @@ export interface ProjectShare {
   revoked?: boolean;
 }
 
+export type TrackedConversationStatus = 'running' | 'unread' | 'idle';
+
+export interface ConversationMeta {
+  /** 绑定或最近一次拉取到的对话标题 */
+  title?: string;
+  /** 上次在看板中已读/点击/绑定时的对话 updateTime，用于判定未读 */
+  lastReadAt?: string;
+  /** 绑定时间 */
+  boundAt?: string;
+}
+
+export interface TrackedConversation {
+  id: string;
+  title: string;
+  status: TrackedConversationStatus;
+  updateTime?: string;
+  /** 是否与本机 ConversationService 实时连通 */
+  live: boolean;
+}
+
 export interface ProjectItem {
   id: string;
   title: string;
@@ -74,6 +94,8 @@ export interface ProjectItem {
   repoUrl?: string;
   mainDoc?: string;
   conversationIds: string[];
+  /** 本地对话跟踪元数据（标题缓存、已读水位线），不随共享同步 */
+  conversationMeta?: Record<string, ConversationMeta>;
   timeline: TimelineEntry[];
   share?: ProjectShare;
   createdAt: string;
@@ -85,8 +107,10 @@ export interface ProjectView extends ProjectItem {
   docs: ProjectDoc[];
   docsError?: string;
   mainDocInfo?: ProjectDoc;
-  /** 本机绑定且正在运行的对话数（对话模块关闭时为 0） */
+  /** 本机绑定且正在运行的对话数 */
   runningLocal: number;
+  /** 绑定到该项目的本机对话实时状态（进行中 / 未读 / 无状态） */
+  trackedConversations: TrackedConversation[];
 }
 
 export const DEFAULT_MAIN_DOC = '项目介绍.md';

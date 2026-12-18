@@ -21578,9 +21578,25 @@ function resolveDataDir(cliArgs = process.argv.slice(2)) {
       if (val && !val.includes("${")) return path.resolve(val);
     }
   }
-  const envDir = (process.env.TRAILBOARD_DATA || "").trim();
+  const envDir = (process.env.TRAILBOARD_DATA || process.env.PLUGIN_DATA || "").trim();
   if (envDir && !envDir.includes("${")) return path.resolve(envDir);
-  return path.join(os.homedir(), ".gemini", "antigravity", "plugin-data", "trailboard");
+  const appData = (process.env.ANTIGRAVITY_APP_DATA_DIR || "").trim();
+  if (appData && !appData.includes("${")) {
+    return path.resolve(appData, "plugin_data", "trailboard");
+  }
+  const execDir = (process.env.ANTIGRAVITY_EXECUTABLE_DATA_DIR || "").trim();
+  if (execDir) {
+    let cur = path.resolve(execDir);
+    for (let i = 0; i < 6; i++) {
+      const parent = path.dirname(cur);
+      if (path.basename(cur).toLowerCase() === "sidecar_data") {
+        return path.join(parent, "plugin_data", "trailboard");
+      }
+      if (parent === cur) break;
+      cur = parent;
+    }
+  }
+  return path.join(os.homedir(), ".gemini", "antigravity", "plugin_data", "trailboard");
 }
 function getMachineName() {
   try {
@@ -21657,10 +21673,20 @@ var ToolRegistry = class {
     this.server = server;
   }
   byModule = /* @__PURE__ */ new Map();
+  handlers = /* @__PURE__ */ new Map();
   forModule(moduleId) {
     return {
       register: (spec) => {
         const meta = spec.appOnly ? { ...APP_ONLY_META, ...spec.meta || {} } : spec.meta;
+        const wrapped = async (args) => {
+          try {
+            return await spec.handler(args || {});
+          } catch (err) {
+            if (!(err instanceof UserError)) console.error(`[tool ${spec.name}]`, err);
+            return fail(errorMessage(err));
+          }
+        };
+        this.handlers.set(spec.name, wrapped);
         const tool = this.server.registerTool(
           spec.name,
           {
@@ -21669,20 +21695,19 @@ var ToolRegistry = class {
             inputSchema: spec.input || {},
             ...meta ? { _meta: meta } : {}
           },
-          async (args) => {
-            try {
-              return await spec.handler(args || {});
-            } catch (err) {
-              if (!(err instanceof UserError)) console.error(`[tool ${spec.name}]`, err);
-              return fail(errorMessage(err));
-            }
-          }
+          wrapped
         );
         const list = this.byModule.get(moduleId) || [];
         list.push(tool);
         this.byModule.set(moduleId, list);
       }
     };
+  }
+  /** 供 Sidecar HTTP API 直接复用同套工具逻辑 */
+  async invoke(name, args = {}) {
+    const fn = this.handlers.get(name);
+    if (!fn) return fail(`\u672A\u77E5\u5DE5\u5177\uFF1A${name}`);
+    return fn(args);
   }
   setModuleEnabled(moduleId, enabled) {
     for (const tool of this.byModule.get(moduleId) || []) {
@@ -21740,6 +21765,9 @@ var ModuleHost = class {
       } catch {
       }
     }
+  }
+  async invokeTool(name, args = {}) {
+    return this.tools.invoke(name, args);
   }
   async buildSnapshot(req) {
     const enabled = this.modules.filter((m) => m.snapshot && this.isEnabled(m.id));
@@ -21879,10 +21907,7 @@ var APP_MIME = "text/html;profile=mcp-app";
 var PANE_META = {
   ui: { resourceUri: APP_URI },
   "com.google.antigravity/ui": {
-    entrypoints: [
-      { type: "aux_pane", title: "Trailboard", hideFloatingComposer: true },
-      { type: "global", title: "Trailboard" }
-    ]
+    entrypoints: [{ type: "global", title: "Trailboard" }]
   }
 };
 var here = path4.dirname(fileURLToPath(import.meta.url));
@@ -21891,7 +21916,8 @@ function loadAppHtml() {
   const candidates = [
     ...override ? [override] : [],
     path4.join(here, "index.html"),
-    path4.resolve(here, "..", "dist", "index.html")
+    path4.resolve(here, "..", "dist", "index.html"),
+    path4.resolve(here, "..", "..", "dist", "index.html")
   ];
   for (const p of candidates) {
     if (fs2.existsSync(p)) return fs2.readFileSync(p, "utf8");
@@ -22420,26 +22446,34 @@ function createCalendarModule() {
   };
 }
 
-// src/server/modules/conversations/ls-client.ts
+// src/server/core/ls-conversations.ts
+var LIST_CACHE_MS = 2500;
+var listCache;
 function lsConfig() {
   const address = (process.env.ANTIGRAVITY_LS_ADDRESS || "").trim();
   const csrf = (process.env.ANTIGRAVITY_CSRF_TOKEN || "").trim();
-  return address && csrf ? { address, csrf } : null;
+  if (!address || !csrf) return null;
+  const baseUrl = /^https?:\/\//i.test(address) ? address.replace(/\/+$/, "") : `http://${address}`;
+  return { baseUrl, csrf };
 }
-async function call(method, body) {
+function isLsAvailable() {
+  return Boolean(lsConfig());
+}
+async function callLs(method, body, timeoutMs = 3e3) {
   const ls = lsConfig();
   if (!ls) {
     throw new Error("\u672A\u68C0\u6D4B\u5230\u672C\u673A Antigravity ConversationService\uFF08ANTIGRAVITY_LS_ADDRESS / ANTIGRAVITY_CSRF_TOKEN\uFF09");
   }
-  const res = await fetch(`http://${ls.address}/product.v1.ConversationService/${method}`, {
+  const res = await fetch(`${ls.baseUrl}/product.v1.ConversationService/${method}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "Connect-Protocol-Version": "1",
-      "x-antigravity-csrf-token": ls.csrf
+      "x-antigravity-csrf-token": ls.csrf,
+      "x-codeium-csrf-token": ls.csrf
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(5e3)
+    signal: AbortSignal.timeout(timeoutMs)
   });
   if (!res.ok) throw new Error(`ConversationService ${method} \u8FD4\u56DE HTTP ${res.status}`);
   return res.json();
@@ -22447,32 +22481,74 @@ async function call(method, body) {
 function normalizeRunState(raw) {
   return raw === "RUN_STATE_RUNNING" || raw === "RUN_STATE_IDLE" || raw === "RUN_STATE_CANCELLING" ? raw : "RUN_STATE_UNSPECIFIED";
 }
-async function fetchConversations(includeArchived) {
-  const data = await call("ListConversations", { pageSize: 100, includeArchived });
-  const list = Array.isArray(data.conversations) ? data.conversations : [];
-  return list.map((c) => {
-    const id = String(c.id || "");
-    const ann = c.annotations || {};
-    const meta = c.metadata || {};
-    const state = c.state || {};
-    const title = String(ann.title || "").trim();
-    const summary = String(state.summary || "").trim();
-    return {
-      id,
-      title: title || summary.slice(0, 60) || `\u5BF9\u8BDD ${id.slice(0, 8)}`,
-      summary,
-      runState: normalizeRunState(state.runState),
-      updateTime: String(state.updateTime || meta.createTime || ""),
-      createTime: meta.createTime ? String(meta.createTime) : void 0,
-      tags: Array.from(new Set([...meta.tags || [], ...ann.tags || []].map(String))),
-      pinned: Boolean(ann.pinned),
-      starred: Boolean(ann.starred),
-      archived: Boolean(ann.archived)
-    };
-  });
+function cleanLabel(raw) {
+  return String(raw || "").replace(/\s+/g, " ").trim();
 }
-async function updateAnnotations(conversationId, annotations) {
-  await call("UpdateConversation", { conversationId, annotations });
+function parseConversation(c) {
+  const id = String(c?.id || "");
+  const ann = c?.annotations || {};
+  const meta = c?.metadata || {};
+  const state = c?.state || {};
+  const title = cleanLabel(ann.title);
+  const summary = cleanLabel(state.summary);
+  return {
+    id,
+    title: title || summary.slice(0, 48) || `\u5BF9\u8BDD ${id.slice(0, 8)}`,
+    summary,
+    runState: normalizeRunState(state.runState),
+    updateTime: String(state.updateTime || meta.createTime || ""),
+    createTime: meta.createTime ? String(meta.createTime) : void 0,
+    tags: Array.from(new Set([...meta.tags || [], ...ann.tags || []].map(String))),
+    pinned: Boolean(ann.pinned),
+    starred: Boolean(ann.starred),
+    archived: Boolean(ann.archived)
+  };
+}
+function invalidateConversationsCache() {
+  listCache = void 0;
+}
+async function fetchConversations(includeArchived = false) {
+  if (listCache && listCache.includeArchived === includeArchived && Date.now() - listCache.at < LIST_CACHE_MS) {
+    return listCache.items;
+  }
+  const data = await callLs("ListConversations", { pageSize: 100, includeArchived });
+  const list = Array.isArray(data.conversations) ? data.conversations.map(parseConversation).filter((c) => c.id) : [];
+  listCache = { at: Date.now(), includeArchived, items: list };
+  return list;
+}
+async function getConversationById(conversationId) {
+  const cid = conversationId.trim();
+  if (!cid || !isLsAvailable()) return null;
+  try {
+    const data = await callLs("GetConversation", { conversationId: cid }, 2500);
+    const conv = data?.conversation || data;
+    if (!conv?.id) return null;
+    return parseConversation(conv);
+  } catch {
+    return null;
+  }
+}
+async function fetchConversationsMap(ids) {
+  const map = /* @__PURE__ */ new Map();
+  const unique = Array.from(new Set(ids.map((s) => s.trim()).filter(Boolean)));
+  if (!unique.length || !isLsAvailable()) return map;
+  try {
+    const listed = await fetchConversations(false);
+    for (const item of listed) map.set(item.id, item);
+  } catch {
+  }
+  const missing = unique.filter((id) => !map.has(id)).slice(0, 12);
+  if (missing.length) {
+    const fetched = await Promise.all(missing.map((id) => getConversationById(id)));
+    for (const item of fetched) {
+      if (item) map.set(item.id, item);
+    }
+  }
+  return map;
+}
+async function updateConversationAnnotations(conversationId, annotations) {
+  await callLs("UpdateConversation", { conversationId, annotations });
+  invalidateConversationsCache();
 }
 
 // src/server/modules/conversations/service.ts
@@ -22561,7 +22637,7 @@ ${lines.join("\n")}`, res);
           archived: external_exports.boolean().optional()
         },
         handler: async ({ conversationId, ...annotations }) => {
-          await updateAnnotations(conversationId, annotations);
+          await updateConversationAnnotations(conversationId, annotations);
           service.invalidate();
           return ok("ok", { ok: true });
         }
@@ -22592,6 +22668,7 @@ var here2 = path6.dirname(fileURLToPath2(import.meta.url));
 function resolvePluginRoot() {
   const candidates = [
     path6.resolve(here2, ".."),
+    path6.resolve(here2, "..", ".."),
     path6.resolve(here2, "..", "..", "..", ".."),
     process.cwd()
   ];
@@ -23239,14 +23316,45 @@ var ProjectsService = class {
     return project;
   }
   // ---------- 对话绑定 ----------
-  bindConversation(id, conversationId, action) {
+  bindConversation(id, conversationId, action, meta) {
+    const cid = conversationId.trim();
+    if (!cid) throw new UserError("\u5BF9\u8BDD ID \u4E0D\u80FD\u4E3A\u7A7A");
     return this.store.update((list) => {
       const p = list.find((x) => x.id === id);
       if (!p) throw new UserError(`\u627E\u4E0D\u5230\u9879\u76EE ${id}`);
       const set = new Set(p.conversationIds);
-      if (action === "bind") set.add(conversationId);
-      else set.delete(conversationId);
+      const nextMeta = { ...p.conversationMeta || {} };
+      if (action === "bind") {
+        set.add(cid);
+        const now = (/* @__PURE__ */ new Date()).toISOString();
+        const prev = nextMeta[cid] || {};
+        nextMeta[cid] = {
+          title: meta?.title?.trim() || prev.title,
+          lastReadAt: meta?.lastReadAt || prev.lastReadAt || now,
+          boundAt: prev.boundAt || now
+        };
+      } else {
+        set.delete(cid);
+        delete nextMeta[cid];
+      }
       p.conversationIds = Array.from(set);
+      p.conversationMeta = Object.keys(nextMeta).length ? nextMeta : void 0;
+      return { ...p };
+    });
+  }
+  markConversationRead(id, conversationId, readAt) {
+    const cid = conversationId.trim();
+    return this.store.update((list) => {
+      const p = list.find((x) => x.id === id);
+      if (!p) throw new UserError(`\u627E\u4E0D\u5230\u9879\u76EE ${id}`);
+      if (!p.conversationIds.includes(cid)) return { ...p };
+      const nextMeta = { ...p.conversationMeta || {} };
+      const prev = nextMeta[cid] || {};
+      nextMeta[cid] = {
+        ...prev,
+        lastReadAt: readAt || (/* @__PURE__ */ new Date()).toISOString()
+      };
+      p.conversationMeta = nextMeta;
       return { ...p };
     });
   }
@@ -23899,6 +24007,7 @@ var ProjectStore = class {
       ...p,
       zone: p.zone || "active",
       conversationIds: Array.isArray(p.conversationIds) ? p.conversationIds : [],
+      conversationMeta: p.conversationMeta && typeof p.conversationMeta === "object" ? p.conversationMeta : void 0,
       timeline: Array.isArray(p.timeline) ? p.timeline : []
     }));
   }
@@ -23915,16 +24024,40 @@ var ProjectStore = class {
 };
 
 // src/server/modules/projects/views.ts
-function toView(p, runningIds) {
+var UNREAD_EPSILON_MS = 1e3;
+var STATUS_RANK = { running: 0, unread: 1, idle: 2 };
+function toTracked(id, meta, live) {
+  const title = live?.title || meta?.title || `\u5BF9\u8BDD ${id.slice(0, 8)}`;
+  if (!live) {
+    return { id, title, status: "idle", live: false };
+  }
+  if (live.runState === "RUN_STATE_RUNNING" || live.runState === "RUN_STATE_CANCELLING") {
+    return { id, title, status: "running", updateTime: live.updateTime || void 0, live: true };
+  }
+  const baseline = meta?.lastReadAt || meta?.boundAt;
+  const updMs = live.updateTime ? Date.parse(live.updateTime) : NaN;
+  const baseMs = baseline ? Date.parse(baseline) : NaN;
+  const unread = Number.isFinite(updMs) && Number.isFinite(baseMs) && updMs > baseMs + UNREAD_EPSILON_MS;
+  return {
+    id,
+    title,
+    status: unread ? "unread" : "idle",
+    updateTime: live.updateTime || void 0,
+    live: true
+  };
+}
+function toView(p, liveMap) {
   const { docs, error: error2 } = scanDocs(p.docsDir);
   const main2 = p.mainDoc || DEFAULT_MAIN_DOC;
+  const trackedConversations = p.conversationIds.map((id) => toTracked(id, p.conversationMeta?.[id], liveMap.get(id))).sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status]);
   return {
     ...p,
     timeline: p.timeline.slice().sort((a, b) => b.at.localeCompare(a.at)),
     docs,
     docsError: error2,
     mainDocInfo: docs.find((d) => d.path === main2) || docs.find((d) => !d.conflict),
-    runningLocal: p.conversationIds.filter((id) => runningIds.has(id)).length
+    runningLocal: trackedConversations.filter((c) => c.status === "running").length,
+    trackedConversations
   };
 }
 function day(iso) {
@@ -24087,15 +24220,45 @@ function registerProjectTools({ tools, service, view }) {
   tools.register({
     name: "bind_conversation",
     title: "\u7ED1\u5B9A\u5BF9\u8BDD\u5230\u9879\u76EE",
-    description: "\u628A Antigravity \u5BF9\u8BDD\u7ED1\u5B9A\u5230\u9879\u76EE\uFF08\u6216\u89E3\u7ED1\uFF09\uFF0C\u770B\u677F\u4F1A\u663E\u793A\u8BE5\u5BF9\u8BDD\u662F\u5426\u5728\u8FD0\u884C\uFF1B\u5171\u4EAB\u9879\u76EE\u7684\u6210\u5458\u80FD\u770B\u5230\u300C\u67D0\u67D0\u7684 Agent \u6B63\u5728\u8FD0\u884C\u300D\u3002",
+    description: "\u628A Antigravity \u5BF9\u8BDD\u7ED1\u5B9A\u5230\u9879\u76EE\uFF08\u6216\u89E3\u7ED1\uFF09\uFF0C\u770B\u677F\u4F1A\u5C55\u793A\u5BF9\u8BDD\u8DDF\u8E2A\u533A\uFF08\u8FDB\u884C\u4E2D / \u672A\u8BFB / \u65E0\u72B6\u6001\uFF09\u5E76\u652F\u6301\u4E00\u952E\u8DF3\u8F6C\u3002",
     input: {
       projectId: external_exports.string().min(1),
       conversationId: external_exports.string().min(1),
-      action: external_exports.enum(["bind", "unbind"]).optional()
+      action: external_exports.enum(["bind", "unbind"]).optional(),
+      title: external_exports.string().optional().describe("\u53EF\u9009\u5BF9\u8BDD\u6807\u9898\uFF08\u672A\u63D0\u4F9B\u65F6\u81EA\u52A8\u5411\u672C\u673A ConversationService \u67E5\u8BE2\uFF09")
     },
-    handler: async ({ projectId, conversationId, action }) => {
-      const p = service.bindConversation(projectId, conversationId, action || "bind");
-      return ok(`${action === "unbind" ? "\u5DF2\u89E3\u7ED1" : "\u5DF2\u7ED1\u5B9A"}\u5BF9\u8BDD ${conversationId} \u2194 \u300C${p.title}\u300D`, { ok: true });
+    handler: async ({ projectId, conversationId, action, title }) => {
+      const act = action || "bind";
+      let meta;
+      if (act === "bind") {
+        const live = await getConversationById(conversationId);
+        meta = {
+          title: title?.trim() || live?.title,
+          lastReadAt: live?.updateTime || (/* @__PURE__ */ new Date()).toISOString()
+        };
+      }
+      const p = service.bindConversation(projectId, conversationId, act, meta);
+      return ok(`${act === "unbind" ? "\u5DF2\u89E3\u7ED1" : "\u5DF2\u7ED1\u5B9A"}\u5BF9\u8BDD ${conversationId} \u2194 \u300C${p.title}\u300D`, {
+        ok: true,
+        project: await view(p)
+      });
+    }
+  });
+  tools.register({
+    name: "app_mark_conversation_read",
+    title: "\u6807\u8BB0\u5BF9\u8BDD\u5DF2\u8BFB",
+    description: "\u754C\u9762\u70B9\u51FB\u7ED1\u5B9A\u5BF9\u8BDD\u65F6\u6E05\u9664\u672A\u8BFB\u72B6\u6001",
+    appOnly: true,
+    input: {
+      projectId: external_exports.string().min(1),
+      conversationId: external_exports.string().min(1),
+      readAt: external_exports.string().optional()
+    },
+    handler: async ({ projectId, conversationId, readAt }) => {
+      const live = await getConversationById(conversationId);
+      const ts = [readAt, live?.updateTime, (/* @__PURE__ */ new Date()).toISOString()].filter((v) => Boolean(v && Number.isFinite(Date.parse(v)))).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+      service.markConversationRead(projectId, conversationId, ts);
+      return ok("ok", { ok: true });
     }
   });
 }
@@ -24240,23 +24403,30 @@ function registerTimelineTools({ tools, service, settings, view }) {
 function createProjectsModule() {
   let service;
   let sharing;
-  let services;
   let lastPurge = 0;
-  const runningIds = async () => {
-    const conv = services.get("conversations");
-    return conv ? conv.runningIds().catch(() => /* @__PURE__ */ new Set()) : /* @__PURE__ */ new Set();
+  const liveMapFor = async (projects) => {
+    const ids = projects.flatMap((p) => p.conversationIds);
+    return fetchConversationsMap(ids).catch(() => /* @__PURE__ */ new Map());
   };
-  const viewOf = async (p) => toView(p, await runningIds());
+  const viewOf = async (p) => toView(p, await liveMapFor([p]));
   return {
     id: "projects",
     title: "\u9879\u76EE\u770B\u677F",
     register(ctx) {
-      services = ctx.services;
       const store = new ProjectStore(ctx.dataDir, ctx.settings);
       service = new ProjectsService(store, ctx.settings, () => ctx.host.agentAuthor());
       sharing = new SharingService(service, ctx.settings, async () => {
-        const running = await runningIds();
-        return new Map(service.list().map((p) => [p.id, p.conversationIds.filter((id) => running.has(id)).length]));
+        const list = service.list();
+        const live = await liveMapFor(list);
+        return new Map(
+          list.map((p) => [
+            p.id,
+            p.conversationIds.filter((id) => {
+              const st = live.get(id)?.runState;
+              return st === "RUN_STATE_RUNNING" || st === "RUN_STATE_CANCELLING";
+            }).length
+          ])
+        );
       });
       service.setSyncHooks(sharing);
       ctx.services.provide("projects", "projects", service);
@@ -24271,11 +24441,13 @@ function createProjectsModule() {
         lastPurge = Date.now();
         await service.autoPurge();
       }
-      const running = await runningIds();
+      const items = service.list();
+      const trash = service.list({ trash: true });
+      const live = await liveMapFor(items);
       return {
         projects: {
-          items: service.list().map((p) => toView(p, running)),
-          trash: service.list({ trash: true }).map((p) => toView(p, running))
+          items: items.map((p) => toView(p, live)),
+          trash: trash.map((p) => toView(p, /* @__PURE__ */ new Map()))
         }
       };
     },

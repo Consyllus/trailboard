@@ -2,7 +2,18 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { App } from '@modelcontextprotocol/ext-apps';
 import type { DashboardSnapshot } from '../shared/snapshot.js';
 import { DashboardProvider, type DashboardContextValue, type Route } from './core/context.js';
-import { applyHostContext, createHostApp, makeToolCaller, openExternalLink, openFileInHost } from './core/host-bridge.js';
+import {
+  applyHostContext,
+  createHostApp,
+  getHostConversationId,
+  isSidecarMode,
+  makeToolCaller,
+  openConversationInHost,
+  openExternalLink,
+  openFileInHost,
+  resolveHostConversation,
+  syncSidecarTheme,
+} from './core/host-bridge.js';
 import { UpdateModal } from './core/UpdateModal.js';
 import { ProjectDetail } from './modules/projects/ProjectDetail.js';
 import { moduleIdForView, UI_MODULES } from './modules/registry.js';
@@ -25,6 +36,7 @@ export const DashboardApp: React.FC = () => {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
+  const [hostConversationId, setHostConversationId] = useState(() => getHostConversationId());
   const toastTimer = useRef<number | null>(null);
   const rangeRef = useRef<{ rangeStart?: string; rangeEnd?: string }>({});
 
@@ -86,9 +98,52 @@ export const DashboardApp: React.FC = () => {
     [toast]
   );
 
-  // 连接宿主（先注册回调再 connect）
+  const openConversation = useCallback(
+    async (conversationId: string, projectId?: string, readAt?: string) => {
+      const jumped = await openConversationInHost(conversationId);
+      if (projectId) {
+        void makeToolCaller(appRef.current)('app_mark_conversation_read', {
+          projectId,
+          conversationId,
+          ...(readAt ? { readAt } : {}),
+        })
+          .then(() => refresh({ only: ['projects'] }))
+          .catch(() => undefined);
+      }
+      if (jumped) return;
+      const link = `conversation://${conversationId}`;
+      try {
+        await navigator.clipboard.writeText(link);
+        toast('当前入口不支持直接切换对话，已复制对话链接');
+      } catch {
+        toast(`对话链接：${link}`);
+      }
+    },
+    [refresh, toast]
+  );
+
+  // 连接宿主：Sidecar 模式直连本地 HTTP API；MCP App 模式走 ext-apps 握手
   useEffect(() => {
     let disposed = false;
+    if (isSidecarMode()) {
+      syncSidecarTheme();
+      setConnected(true);
+      setHostConversationId(getHostConversationId());
+      void refresh({ remote: true }).catch(() => undefined);
+      const syncHost = () => {
+        if (disposed) return;
+        syncSidecarTheme();
+        setHostConversationId(getHostConversationId());
+      };
+      window.addEventListener('focus', syncHost);
+      document.addEventListener('visibilitychange', syncHost);
+      return () => {
+        disposed = true;
+        window.removeEventListener('focus', syncHost);
+        document.removeEventListener('visibilitychange', syncHost);
+      };
+    }
+
     const app = createHostApp();
     appRef.current = app;
     app.ontoolresult = (result) => {
@@ -122,6 +177,7 @@ export const DashboardApp: React.FC = () => {
     let tick = 0;
     const timer = window.setInterval(() => {
       tick += 1;
+      if (isSidecarMode()) setHostConversationId(getHostConversationId());
       void refresh({ remote: tick % 4 === 0 }).catch(() => undefined);
     }, interval * 1000);
     return () => window.clearInterval(timer);
@@ -143,6 +199,9 @@ export const DashboardApp: React.FC = () => {
     toast,
     openDoc,
     openExternal,
+    openConversation,
+    hostConversationId,
+    resolveHostConversation,
     route,
     navigate: setRoute,
   };

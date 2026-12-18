@@ -2,7 +2,8 @@ import React from 'react';
 import type { ProjectView } from '../../../shared/projects.js';
 import { DotsMenu } from '../../core/components.js';
 import { useDashboard } from '../../core/context.js';
-import { MainDocRow } from './DocList.js';
+import { ConversationTrack } from './ConversationTrack.js';
+import { MainDocChip } from './DocList.js';
 import type { ProjectModalKind } from './modals/ProjectModals.js';
 import { buildProjectMenu, RunningBadge, ShareTag } from './ProjectMeta.js';
 import { CardTimeline } from './Timeline.js';
@@ -12,7 +13,7 @@ export const ProjectCard: React.FC<{
   project: ProjectView;
   openModal: (kind: ProjectModalKind, p: ProjectView) => void;
 }> = ({ project, openModal }) => {
-  const { navigate, snapshot } = useDashboard();
+  const { navigate, snapshot, hostConversationId } = useDashboard();
   const actions = useProjectActions();
   const manual = snapshot.settings.developer.manualTimeline;
 
@@ -23,11 +24,19 @@ export const ProjectCard: React.FC<{
           {project.title}
         </button>
         <ShareTag project={project} />
-        <RunningBadge project={project} me={snapshot.settings.memberName} />
+        <RunningBadge
+          project={project}
+          me={snapshot.settings.memberName}
+          remoteOnly={project.trackedConversations.length > 0}
+        />
         <span className="spacer" />
-        <DotsMenu items={buildProjectMenu(project, actions, openModal)} />
+        <MainDocChip project={project} />
+        <DotsMenu items={buildProjectMenu(project, actions, openModal, hostConversationId)} />
       </header>
-      <MainDocRow project={project} />
+      <ConversationTrack
+        project={project}
+        onUnbind={(cid) => void actions.unbindConversation(project, cid)}
+      />
       <CardTimeline project={project} onManualAdd={manual ? (t) => actions.addManual(project, t) : undefined} />
     </article>
   );

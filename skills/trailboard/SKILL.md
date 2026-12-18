@@ -38,8 +38,8 @@ description: >-
 
 ## 常用工具
 
-- **看板**：`open_dashboard(view?: "board" | "project" | "conversations" | "calendar" | "settings", projectId?)`
-- **项目**：`list_projects`、`find_project`、`get_project_context`、`register_project`、`update_project`、`delete_project`、`restore_project`、`bind_conversation`
+- **看板**：侧边栏打开 `[Trailboard](sidecar://trailboard/board/)`，或调用 `open_dashboard(view?: "board" | "project" | "conversations" | "calendar" | "settings", projectId?)`
+- **项目**：`list_projects`、`find_project`、`get_project_context`、`register_project`、`update_project`、`delete_project`、`restore_project`、`bind_conversation`（绑定后在卡片时间线上方显示进行中 / 未读 / 无状态并支持一键跳转）
 - **时间线**：`log_progress`、`edit_timeline`
 - **共享**：`share_project(action: "share" | "rotate" | "unshare")`、`join_project(inviteCode)`、`leave_project`、`sync_projects`
 - **对话模块（开启时可用）**：`list_conversations`

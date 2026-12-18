@@ -111,10 +111,11 @@ jobs:
           fi
 
           STAGE="release-stage/trailboard"
-          mkdir -p "${STAGE}/dist" "${STAGE}/assets" "${STAGE}/skills/trailboard" "${STAGE}/apps-script" release-out
+          mkdir -p "${STAGE}/dist" "${STAGE}/sidecars/board" "${STAGE}/assets" "${STAGE}/skills/trailboard" "${STAGE}/apps-script" release-out
           cp plugin.json mcp_config.json README.md LICENSE "${STAGE}/"
           [ -f CHANGELOG.md ] && cp CHANGELOG.md "${STAGE}/"
           cp dist/server.mjs dist/index.html "${STAGE}/dist/"
+          cp sidecars/board/sidecar.json sidecars/board/main.mjs "${STAGE}/sidecars/board/"
           cp assets/logo.svg "${STAGE}/assets/"
           cp skills/trailboard/SKILL.md "${STAGE}/skills/trailboard/"
           cp apps-script/Code.gs apps-script/DEPLOY_GUIDE.md "${STAGE}/apps-script/"

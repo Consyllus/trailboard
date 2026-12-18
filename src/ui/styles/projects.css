@@ -71,9 +71,135 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
 }
 .running-text {
   color: var(--ok);
+}
+
+/* 卡片标题栏右侧主文档入口 */
+.doc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 150px;
+  min-width: 0;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-2);
+  color: var(--fg-2);
+  font-size: 11.5px;
+  line-height: 1.4;
+  cursor: pointer;
+  flex-shrink: 1;
+}
+.doc-chip:hover {
+  border-color: var(--line-2);
+  color: var(--fg);
+}
+.doc-chip.conflict .doc-chip-name {
+  color: var(--warn);
+}
+.doc-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* 对话跟踪区（时间线上方） */
+.conv-track {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.conv-track-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border-radius: var(--radius);
+}
+.conv-track-row:hover {
+  background: var(--bg-2);
+}
+.conv-track-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  background: none;
+  padding: 1px 2px;
+  cursor: pointer;
+  text-align: left;
+}
+.conv-track-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--fg);
+}
+.conv-track-row.status-idle .conv-track-title {
+  color: var(--fg-2);
+}
+.conv-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.conv-dot.unread {
+  background: var(--fg);
+}
+.conv-dot.idle {
+  border: 1px solid var(--fg-3);
+  background: transparent;
+}
+.conv-status {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  line-height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+}
+.conv-status.running {
+  color: var(--ok);
+  border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent);
+}
+.conv-status.unread {
+  color: var(--fg);
+  background: var(--bg-3);
+  font-weight: 600;
+}
+.conv-status.idle {
+  color: var(--fg-3);
+}
+.conv-track-unbind {
+  border: none;
+  background: none;
+  padding: 0 4px;
+  cursor: pointer;
+  color: var(--fg-3);
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0;
+  flex-shrink: 0;
+}
+.conv-track-row:hover .conv-track-unbind,
+.conv-track-unbind:focus-visible {
+  opacity: 1;
+}
+.conv-track-unbind:hover {
+  color: var(--fg);
 }
 
 /* 文档行 */

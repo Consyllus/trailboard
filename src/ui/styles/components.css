@@ -75,6 +75,7 @@
   color: var(--fg-2);
   white-space: nowrap;
   line-height: 18px;
+  flex-shrink: 0;
 }
 .tag.warn {
   color: var(--warn);

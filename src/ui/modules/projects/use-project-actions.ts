@@ -4,7 +4,7 @@ import { useDashboard } from '../../core/context.js';
 
 /** 项目相关的界面操作：调用工具 → 刷新项目切片 → 提示 */
 export function useProjectActions() {
-  const { callTool, refresh, toast } = useDashboard();
+  const { callTool, refresh, toast, resolveHostConversation } = useDashboard();
 
   const run = useCallback(
     async (tool: string, args: Record<string, unknown>, success?: string): Promise<any | null> => {
@@ -25,6 +25,28 @@ export function useProjectActions() {
     [callTool, refresh, toast]
   );
 
+  const toggleCurrentConversation = useCallback(
+    async (p: ProjectView) => {
+      const info = await resolveHostConversation();
+      if (!info.ok || !info.conversationId) {
+        toast('未检测到左侧当前对话，请在右侧栏 Trailboard 面板内重试');
+        return null;
+      }
+      const alreadyBound = p.conversationIds.includes(info.conversationId);
+      return run(
+        'bind_conversation',
+        {
+          projectId: p.id,
+          conversationId: info.conversationId,
+          action: alreadyBound ? 'unbind' : 'bind',
+          ...(info.title ? { title: info.title } : {}),
+        },
+        alreadyBound ? '已解绑当前对话' : '已绑定当前对话'
+      );
+    },
+    [resolveHostConversation, run, toast]
+  );
+
   return {
     create: (args: { title: string; intro?: string; rootDir?: string; docsDir?: string; repoUrl?: string }) =>
       run('register_project', args, '已创建项目'),
@@ -39,6 +61,9 @@ export function useProjectActions() {
       run('share_project', { projectId: p.id, action }, action === 'unshare' ? '已停止共享' : undefined),
     join: (inviteCode: string) => run('join_project', { inviteCode }, '已加入项目'),
     addManual: (p: ProjectView, text: string) => run('app_add_timeline', { projectId: p.id, text }),
+    toggleCurrentConversation,
+    unbindConversation: (p: ProjectView, conversationId: string) =>
+      run('bind_conversation', { projectId: p.id, conversationId, action: 'unbind' }, '已解绑对话'),
     sync: () => run('sync_projects', {}, '已同步共享项目'),
   };
 }

@@ -16,6 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export function resolvePluginRoot(): string {
   const candidates = [
     path.resolve(here, '..'),
+    path.resolve(here, '..', '..'),
     path.resolve(here, '..', '..', '..', '..'),
     process.cwd(),
   ];

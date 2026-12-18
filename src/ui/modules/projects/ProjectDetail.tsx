@@ -3,15 +3,16 @@ import { ZONE_LABELS } from '../../../shared/projects.js';
 import { DotsMenu, Empty } from '../../core/components.js';
 import { useDashboard } from '../../core/context.js';
 import { formatRelative } from '../../core/format.js';
+import { ConversationTrack } from './ConversationTrack.js';
 import { DocList } from './DocList.js';
 import { useProjectModals } from './modals/ProjectModals.js';
 import { buildProjectMenu, RunningBadge, ShareTag } from './ProjectMeta.js';
 import { FullTimeline } from './Timeline.js';
 import { useProjectActions } from './use-project-actions.js';
 
-/** 项目详情页：全部 md 文档 + 完整时间线 */
+/** 项目详情页：全部 md 文档 + 对话跟踪 + 完整时间线 */
 export const ProjectDetail: React.FC<{ projectId: string }> = ({ projectId }) => {
-  const { snapshot, navigate, openExternal } = useDashboard();
+  const { snapshot, navigate, openExternal, hostConversationId } = useDashboard();
   const actions = useProjectActions();
   const { open, element } = useProjectModals();
   const project = snapshot.projects.items.find((p) => p.id === projectId);
@@ -26,8 +27,8 @@ export const ProjectDetail: React.FC<{ projectId: string }> = ({ projectId }) =>
   }
 
   const share = project.share;
-  const conversations = snapshot.conversations;
-  const bound = conversations?.items.filter((c) => project.conversationIds.includes(c.id)) || [];
+  const bound = project.trackedConversations || [];
+  const currentBound = Boolean(hostConversationId && project.conversationIds.includes(hostConversationId));
   const manual = snapshot.settings.developer.manualTimeline;
 
   return (
@@ -35,7 +36,7 @@ export const ProjectDetail: React.FC<{ projectId: string }> = ({ projectId }) =>
       <div className="detail-top">
         <button className="link-btn" onClick={() => navigate({ name: 'board' })}>‹ 看板</button>
         <span className="spacer" />
-        <DotsMenu items={buildProjectMenu(project, actions, open)} />
+        <DotsMenu items={buildProjectMenu(project, actions, open, hostConversationId)} />
       </div>
 
       <div className="detail-title">
@@ -92,27 +93,25 @@ export const ProjectDetail: React.FC<{ projectId: string }> = ({ projectId }) =>
         </section>
       )}
 
-      {conversations && (
-        <section className="section">
-          <div className="section-head">
-            <span>绑定的对话</span>
-            <span className="muted small">{bound.length}</span>
-          </div>
-          {bound.length ? (
-            <div className="conv-mini-list">
-              {bound.map((c) => (
-                <div key={c.id} className="conv-mini">
-                  <span className={c.runState === 'RUN_STATE_RUNNING' ? 'pulse' : 'dot'} />
-                  <span className="conv-mini-title">{c.title}</span>
-                  <span className="muted small">{formatRelative(c.updateTime)}</span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="muted small">在「对话」页或让 Agent 调用 bind_conversation 绑定。</div>
-          )}
-        </section>
-      )}
+      <section className="section">
+        <div className="section-head">
+          <span>对话跟踪{bound.length ? ` (${bound.length})` : ''}</span>
+          <button
+            className="link-btn muted small"
+            onClick={() => void actions.toggleCurrentConversation(project)}
+          >
+            {currentBound ? '解绑当前对话' : '+ 绑定当前对话'}
+          </button>
+        </div>
+        {bound.length ? (
+          <ConversationTrack
+            project={project}
+            onUnbind={(cid) => void actions.unbindConversation(project, cid)}
+          />
+        ) : (
+          <div className="muted small">点击右上角「+ 绑定当前对话」或项目菜单绑定左侧宿主对话。</div>
+        )}
+      </section>
       {element}
     </div>
   );

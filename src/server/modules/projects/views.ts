@@ -1,22 +1,54 @@
 import {
   DEFAULT_MAIN_DOC,
   ZONE_LABELS,
+  type ConversationMeta,
   type ProjectItem,
   type ProjectView,
   type TimelineEntry,
+  type TrackedConversation,
+  type TrackedConversationStatus,
 } from '../../../shared/projects.js';
+import type { RawConversation } from '../../core/ls-conversations.js';
 import { scanDocs } from './docs/scanner.js';
 
-export function toView(p: ProjectItem, runningIds: Set<string>): ProjectView {
+const UNREAD_EPSILON_MS = 1000;
+const STATUS_RANK: Record<TrackedConversationStatus, number> = { running: 0, unread: 1, idle: 2 };
+
+function toTracked(id: string, meta: ConversationMeta | undefined, live: RawConversation | undefined): TrackedConversation {
+  const title = live?.title || meta?.title || `对话 ${id.slice(0, 8)}`;
+  if (!live) {
+    return { id, title, status: 'idle', live: false };
+  }
+  if (live.runState === 'RUN_STATE_RUNNING' || live.runState === 'RUN_STATE_CANCELLING') {
+    return { id, title, status: 'running', updateTime: live.updateTime || undefined, live: true };
+  }
+  const baseline = meta?.lastReadAt || meta?.boundAt;
+  const updMs = live.updateTime ? Date.parse(live.updateTime) : NaN;
+  const baseMs = baseline ? Date.parse(baseline) : NaN;
+  const unread = Number.isFinite(updMs) && Number.isFinite(baseMs) && updMs > baseMs + UNREAD_EPSILON_MS;
+  return {
+    id,
+    title,
+    status: unread ? 'unread' : 'idle',
+    updateTime: live.updateTime || undefined,
+    live: true,
+  };
+}
+
+export function toView(p: ProjectItem, liveMap: Map<string, RawConversation>): ProjectView {
   const { docs, error } = scanDocs(p.docsDir);
   const main = p.mainDoc || DEFAULT_MAIN_DOC;
+  const trackedConversations = p.conversationIds
+    .map((id) => toTracked(id, p.conversationMeta?.[id], liveMap.get(id)))
+    .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status]);
   return {
     ...p,
     timeline: p.timeline.slice().sort((a, b) => b.at.localeCompare(a.at)),
     docs,
     docsError: error,
     mainDocInfo: docs.find((d) => d.path === main) || docs.find((d) => !d.conflict),
-    runningLocal: p.conversationIds.filter((id) => runningIds.has(id)).length,
+    runningLocal: trackedConversations.filter((c) => c.status === 'running').length,
+    trackedConversations,
   };
 }
 

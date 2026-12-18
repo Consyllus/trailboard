@@ -1,13 +1,13 @@
-/* 基础：中性黑白，跟随宿主明暗主题 */
+/* 基础：中性黑白，跟随宿主明暗主题（同时兼容 MCP App 与 Sidecar 主题变量） */
 :root {
-  --bg: var(--color-background-primary, #ffffff);
-  --bg-2: var(--color-background-secondary, #f6f6f6);
-  --bg-3: var(--color-background-tertiary, #ececec);
-  --fg: var(--color-text-primary, #111111);
-  --fg-2: var(--color-text-secondary, #555555);
-  --fg-3: var(--color-text-tertiary, #8a8a8a);
-  --line: var(--color-border-primary, #e3e3e3);
-  --line-2: var(--color-border-secondary, #cfcfcf);
+  --bg: var(--color-background-primary, var(--background, #ffffff));
+  --bg-2: var(--color-background-secondary, var(--card, #f6f6f6));
+  --bg-3: var(--color-background-tertiary, color-mix(in srgb, var(--foreground, #111111) 6%, var(--background, #ffffff)));
+  --fg: var(--color-text-primary, var(--foreground, #111111));
+  --fg-2: var(--color-text-secondary, var(--muted-foreground, #555555));
+  --fg-3: var(--color-text-tertiary, color-mix(in srgb, var(--foreground, #111111) 48%, var(--background, #ffffff)));
+  --line: var(--color-border-primary, var(--border, #e3e3e3));
+  --line-2: var(--color-border-secondary, color-mix(in srgb, var(--foreground, #111111) 22%, var(--background, #ffffff)));
   --ok: #3fb950;
   --warn: #d29922;
   --danger: #e5534b;
@@ -17,14 +17,14 @@
 }
 
 [data-theme='dark'] {
-  --bg: var(--color-background-primary, #0d0d0d);
-  --bg-2: var(--color-background-secondary, #151515);
-  --bg-3: var(--color-background-tertiary, #1f1f1f);
-  --fg: var(--color-text-primary, #ededed);
-  --fg-2: var(--color-text-secondary, #a8a8a8);
-  --fg-3: var(--color-text-tertiary, #6e6e6e);
-  --line: var(--color-border-primary, #2a2a2a);
-  --line-2: var(--color-border-secondary, #3a3a3a);
+  --bg: var(--color-background-primary, var(--background, #0d0d0d));
+  --bg-2: var(--color-background-secondary, var(--card, #151515));
+  --bg-3: var(--color-background-tertiary, color-mix(in srgb, var(--foreground, #ededed) 8%, var(--background, #0d0d0d)));
+  --fg: var(--color-text-primary, var(--foreground, #ededed));
+  --fg-2: var(--color-text-secondary, var(--muted-foreground, #a8a8a8));
+  --fg-3: var(--color-text-tertiary, color-mix(in srgb, var(--foreground, #ededed) 48%, var(--background, #0d0d0d)));
+  --line: var(--color-border-primary, var(--border, #2a2a2a));
+  --line-2: var(--color-border-secondary, color-mix(in srgb, var(--foreground, #ededed) 24%, var(--background, #0d0d0d)));
 }
 
 * {

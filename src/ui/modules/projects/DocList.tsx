@@ -19,7 +19,24 @@ export const DocRow: React.FC<{ doc: ProjectDoc; showTime?: boolean; pinned?: bo
   );
 };
 
-/** 卡片上的主文档行 */
+/** 卡片标题栏右侧的紧凑主文档入口 */
+export const MainDocChip: React.FC<{ project: ProjectView }> = ({ project }) => {
+  const { openDoc } = useDashboard();
+  const doc = project.mainDocInfo;
+  if (!doc) return null;
+  return (
+    <button
+      className={`doc-chip ${doc.conflict ? 'conflict' : ''}`}
+      title={doc.title ? `${doc.title}\n${doc.absPath}` : doc.absPath}
+      onClick={() => openDoc(doc.uri, doc.absPath)}
+    >
+      <span className="doc-icon">▤</span>
+      <span className="mono doc-chip-name">{doc.path}</span>
+    </button>
+  );
+};
+
+/** 卡片上的主文档行（保留兼容） */
 export const MainDocRow: React.FC<{ project: ProjectView }> = ({ project }) => {
   if (project.mainDocInfo) return <DocRow doc={project.mainDocInfo} />;
   return <div className="doc-row missing muted small">{project.docsError || '还没有项目文档'}</div>;

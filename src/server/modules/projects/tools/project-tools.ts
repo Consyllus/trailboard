@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ZONE_LABELS, type ProjectZone } from '../../../../shared/projects.js';
+import { getConversationById } from '../../../core/ls-conversations.js';
 import { ok } from '../../../core/result.js';
 import { formatProjectContext, formatProjectLine } from '../views.js';
 import type { ProjectToolDeps } from './deps.js';
@@ -130,15 +131,48 @@ export function registerProjectTools({ tools, service, view }: ProjectToolDeps):
   tools.register({
     name: 'bind_conversation',
     title: '绑定对话到项目',
-    description: '把 Antigravity 对话绑定到项目（或解绑），看板会显示该对话是否在运行；共享项目的成员能看到「某某的 Agent 正在运行」。',
+    description: '把 Antigravity 对话绑定到项目（或解绑），看板会展示对话跟踪区（进行中 / 未读 / 无状态）并支持一键跳转。',
     input: {
       projectId: z.string().min(1),
       conversationId: z.string().min(1),
       action: z.enum(['bind', 'unbind']).optional(),
+      title: z.string().optional().describe('可选对话标题（未提供时自动向本机 ConversationService 查询）'),
     },
-    handler: async ({ projectId, conversationId, action }) => {
-      const p = service.bindConversation(projectId, conversationId, action || 'bind');
-      return ok(`${action === 'unbind' ? '已解绑' : '已绑定'}对话 ${conversationId} ↔ 「${p.title}」`, { ok: true });
+    handler: async ({ projectId, conversationId, action, title }) => {
+      const act = action || 'bind';
+      let meta: { title?: string; lastReadAt?: string } | undefined;
+      if (act === 'bind') {
+        const live = await getConversationById(conversationId);
+        meta = {
+          title: title?.trim() || live?.title,
+          lastReadAt: live?.updateTime || new Date().toISOString(),
+        };
+      }
+      const p = service.bindConversation(projectId, conversationId, act, meta);
+      return ok(`${act === 'unbind' ? '已解绑' : '已绑定'}对话 ${conversationId} ↔ 「${p.title}」`, {
+        ok: true,
+        project: await view(p),
+      });
+    },
+  });
+
+  tools.register({
+    name: 'app_mark_conversation_read',
+    title: '标记对话已读',
+    description: '界面点击绑定对话时清除未读状态',
+    appOnly: true,
+    input: {
+      projectId: z.string().min(1),
+      conversationId: z.string().min(1),
+      readAt: z.string().optional(),
+    },
+    handler: async ({ projectId, conversationId, readAt }) => {
+      const live = await getConversationById(conversationId);
+      const ts = [readAt, live?.updateTime, new Date().toISOString()]
+        .filter((v): v is string => Boolean(v && Number.isFinite(Date.parse(v))))
+        .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+      service.markConversationRead(projectId, conversationId, ts);
+      return ok('ok', { ok: true });
     },
   });
 }

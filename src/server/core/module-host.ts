@@ -65,6 +65,10 @@ export class ModuleHost implements HostApi {
     }
   }
 
+  async invokeTool(name: string, args: Record<string, unknown> = {}) {
+    return this.tools.invoke(name, args);
+  }
+
   async buildSnapshot(req: SnapshotRequest): Promise<DashboardSnapshot> {
     const enabled = this.modules.filter((m) => m.snapshot && this.isEnabled(m.id));
     const targets = req.only ? enabled.filter((m) => req.only!.includes(m.id)) : enabled;

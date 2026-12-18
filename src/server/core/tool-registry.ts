@@ -27,6 +27,7 @@ const APP_ONLY_META = { ui: { visibility: ['app'] } };
  */
 export class ToolRegistry {
   private readonly byModule = new Map<string, RegisteredTool[]>();
+  private readonly handlers = new Map<string, (args: Record<string, unknown>) => Promise<CallToolResult>>();
 
   constructor(private readonly server: McpServer) {}
 
@@ -34,6 +35,15 @@ export class ToolRegistry {
     return {
       register: (spec) => {
         const meta = spec.appOnly ? { ...APP_ONLY_META, ...(spec.meta || {}) } : spec.meta;
+        const wrapped = async (args: any): Promise<CallToolResult> => {
+          try {
+            return await spec.handler(args || {});
+          } catch (err) {
+            if (!(err instanceof UserError)) console.error(`[tool ${spec.name}]`, err);
+            return fail(errorMessage(err));
+          }
+        };
+        this.handlers.set(spec.name, wrapped);
         const tool = (this.server.registerTool as any)(
           spec.name,
           {
@@ -42,20 +52,20 @@ export class ToolRegistry {
             inputSchema: spec.input || {},
             ...(meta ? { _meta: meta } : {}),
           },
-          async (args: any) => {
-            try {
-              return await spec.handler(args || {});
-            } catch (err) {
-              if (!(err instanceof UserError)) console.error(`[tool ${spec.name}]`, err);
-              return fail(errorMessage(err));
-            }
-          }
+          wrapped
         ) as RegisteredTool;
         const list = this.byModule.get(moduleId) || [];
         list.push(tool);
         this.byModule.set(moduleId, list);
       },
     };
+  }
+
+  /** 供 Sidecar HTTP API 直接复用同套工具逻辑 */
+  async invoke(name: string, args: Record<string, unknown> = {}): Promise<CallToolResult> {
+    const fn = this.handlers.get(name);
+    if (!fn) return fail(`未知工具：${name}`);
+    return fn(args);
   }
 
   setModuleEnabled(moduleId: string, enabled: boolean): void {

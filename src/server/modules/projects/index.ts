@@ -1,6 +1,6 @@
 import type { ProjectItem } from '../../../shared/projects.js';
+import { fetchConversationsMap, type RawConversation } from '../../core/ls-conversations.js';
 import type { ModuleContext, ServerModule, SnapshotRequest, SnapshotSlice } from '../../core/module.js';
-import type { ServiceRegistry } from '../../core/services.js';
 import { ProjectsService } from './service.js';
 import { SharingService } from './sharing/sharing-service.js';
 import { ProjectStore } from './store.js';
@@ -16,33 +16,39 @@ declare module '../../core/services.js' {
 }
 
 /**
- * 核心模块：项目、文档、时间线、按项目共享。
- * 依赖（可选）：conversations 服务 —— 用于显示运行状态和上报 presence，关闭时自动降级。
+ * 核心模块：项目、文档、时间线、按项目共享与绑定对话跟踪。
  */
 export function createProjectsModule(): ServerModule {
   let service: ProjectsService;
   let sharing: SharingService;
-  let services: ServiceRegistry;
   let lastPurge = 0;
 
-  const runningIds = async (): Promise<Set<string>> => {
-    const conv = services.get('conversations');
-    return conv ? conv.runningIds().catch(() => new Set<string>()) : new Set<string>();
+  const liveMapFor = async (projects: ProjectItem[]): Promise<Map<string, RawConversation>> => {
+    const ids = projects.flatMap((p) => p.conversationIds);
+    return fetchConversationsMap(ids).catch(() => new Map<string, RawConversation>());
   };
 
-  const viewOf = async (p: ProjectItem) => toView(p, await runningIds());
+  const viewOf = async (p: ProjectItem) => toView(p, await liveMapFor([p]));
 
   return {
     id: 'projects',
     title: '项目看板',
 
     register(ctx: ModuleContext) {
-      services = ctx.services;
       const store = new ProjectStore(ctx.dataDir, ctx.settings);
       service = new ProjectsService(store, ctx.settings, () => ctx.host.agentAuthor());
       sharing = new SharingService(service, ctx.settings, async () => {
-        const running = await runningIds();
-        return new Map(service.list().map((p) => [p.id, p.conversationIds.filter((id) => running.has(id)).length]));
+        const list = service.list();
+        const live = await liveMapFor(list);
+        return new Map(
+          list.map((p) => [
+            p.id,
+            p.conversationIds.filter((id) => {
+              const st = live.get(id)?.runState;
+              return st === 'RUN_STATE_RUNNING' || st === 'RUN_STATE_CANCELLING';
+            }).length,
+          ])
+        );
       });
       service.setSyncHooks(sharing);
       ctx.services.provide('projects', 'projects', service);
@@ -59,11 +65,13 @@ export function createProjectsModule(): ServerModule {
         lastPurge = Date.now();
         await service.autoPurge();
       }
-      const running = await runningIds();
+      const items = service.list();
+      const trash = service.list({ trash: true });
+      const live = await liveMapFor(items);
       return {
         projects: {
-          items: service.list().map((p) => toView(p, running)),
-          trash: service.list({ trash: true }).map((p) => toView(p, running)),
+          items: items.map((p) => toView(p, live)),
+          trash: trash.map((p) => toView(p, new Map())),
         },
       };
     },

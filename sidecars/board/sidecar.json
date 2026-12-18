@@ -1,0 +1,18 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "Trailboard",
+  "description": "Agent-driven, shareable project tracking board with Markdown docs, timeline, and live conversation jump links.",
+  "has_web_ui": true,
+  "ui_config": {
+    "display_name": "Trailboard",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Trailboard"
+      }
+    ]
+  }
+}

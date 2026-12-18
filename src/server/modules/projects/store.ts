@@ -32,6 +32,7 @@ export class ProjectStore {
       ...p,
       zone: p.zone || 'active',
       conversationIds: Array.isArray(p.conversationIds) ? p.conversationIds : [],
+      conversationMeta: p.conversationMeta && typeof p.conversationMeta === 'object' ? p.conversationMeta : undefined,
       timeline: Array.isArray(p.timeline) ? p.timeline : [],
     }));
   }

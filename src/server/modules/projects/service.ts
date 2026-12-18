@@ -242,14 +242,51 @@ export class ProjectsService {
 
   // ---------- 对话绑定 ----------
 
-  bindConversation(id: string, conversationId: string, action: 'bind' | 'unbind'): ProjectItem {
+  bindConversation(
+    id: string,
+    conversationId: string,
+    action: 'bind' | 'unbind',
+    meta?: { title?: string; lastReadAt?: string }
+  ): ProjectItem {
+    const cid = conversationId.trim();
+    if (!cid) throw new UserError('对话 ID 不能为空');
     return this.store.update((list) => {
       const p = list.find((x) => x.id === id);
       if (!p) throw new UserError(`找不到项目 ${id}`);
       const set = new Set(p.conversationIds);
-      if (action === 'bind') set.add(conversationId);
-      else set.delete(conversationId);
+      const nextMeta = { ...(p.conversationMeta || {}) };
+      if (action === 'bind') {
+        set.add(cid);
+        const now = new Date().toISOString();
+        const prev = nextMeta[cid] || {};
+        nextMeta[cid] = {
+          title: meta?.title?.trim() || prev.title,
+          lastReadAt: meta?.lastReadAt || prev.lastReadAt || now,
+          boundAt: prev.boundAt || now,
+        };
+      } else {
+        set.delete(cid);
+        delete nextMeta[cid];
+      }
       p.conversationIds = Array.from(set);
+      p.conversationMeta = Object.keys(nextMeta).length ? nextMeta : undefined;
+      return { ...p };
+    });
+  }
+
+  markConversationRead(id: string, conversationId: string, readAt?: string): ProjectItem {
+    const cid = conversationId.trim();
+    return this.store.update((list) => {
+      const p = list.find((x) => x.id === id);
+      if (!p) throw new UserError(`找不到项目 ${id}`);
+      if (!p.conversationIds.includes(cid)) return { ...p };
+      const nextMeta = { ...(p.conversationMeta || {}) };
+      const prev = nextMeta[cid] || {};
+      nextMeta[cid] = {
+        ...prev,
+        lastReadAt: readAt || new Date().toISOString(),
+      };
+      p.conversationMeta = nextMeta;
       return { ...p };
     });
   }

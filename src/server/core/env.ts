@@ -13,9 +13,29 @@ export function resolveDataDir(cliArgs: string[] = process.argv.slice(2)): strin
       if (val && !val.includes('${')) return path.resolve(val);
     }
   }
-  const envDir = (process.env.TRAILBOARD_DATA || '').trim();
+  const envDir = (process.env.TRAILBOARD_DATA || process.env.PLUGIN_DATA || '').trim();
   if (envDir && !envDir.includes('${')) return path.resolve(envDir);
-  return path.join(os.homedir(), '.gemini', 'antigravity', 'plugin-data', 'trailboard');
+
+  const appData = (process.env.ANTIGRAVITY_APP_DATA_DIR || '').trim();
+  if (appData && !appData.includes('${')) {
+    return path.resolve(appData, 'plugin_data', 'trailboard');
+  }
+
+  // Sidecar 进程里 ANTIGRAVITY_EXECUTABLE_DATA_DIR 通常为 <appData>/sidecar_data/trailboard/board/data
+  const execDir = (process.env.ANTIGRAVITY_EXECUTABLE_DATA_DIR || '').trim();
+  if (execDir) {
+    let cur = path.resolve(execDir);
+    for (let i = 0; i < 6; i++) {
+      const parent = path.dirname(cur);
+      if (path.basename(cur).toLowerCase() === 'sidecar_data') {
+        return path.join(parent, 'plugin_data', 'trailboard');
+      }
+      if (parent === cur) break;
+      cur = parent;
+    }
+  }
+
+  return path.join(os.homedir(), '.gemini', 'antigravity', 'plugin_data', 'trailboard');
 }
 
 export function getMachineName(): string {
