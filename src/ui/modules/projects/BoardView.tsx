@@ -9,10 +9,11 @@ const ZONE_HEAD_HEIGHT = 32;
 
 /** 首页看板：三个个人分区默认展开，分区标题支持上下双向粘性吸附（始终保留在视口内） */
 export const BoardView: React.FC = () => {
-  const { snapshot } = useDashboard();
+  const { snapshot, hostConversationId, resolveHostConversation, sendHostMessage } = useDashboard();
   const { open, element } = useProjectModals();
   const items = snapshot.projects.items;
   const trashCount = snapshot.projects.trash.length;
+  const [summarizing, setSummarizing] = useState(false);
 
   const [openZones, setOpenZones] = useState<Record<ProjectZone, boolean>>({
     active: true,
@@ -20,6 +21,33 @@ export const BoardView: React.FC = () => {
     archived: true,
   });
   const anchorRefs = useRef<Partial<Record<ProjectZone, HTMLDivElement | null>>>({});
+
+  const boundProject = hostConversationId
+    ? items.find((p) => p.conversationIds.includes(hostConversationId))
+    : undefined;
+
+  const summarizeProgress = async () => {
+    if (summarizing) return;
+    setSummarizing(true);
+    try {
+      let target = boundProject;
+      if (!target) {
+        const info = await resolveHostConversation();
+        if (info.ok && info.conversationId) {
+          target = items.find((p) => p.conversationIds.includes(info.conversationId));
+        }
+      }
+      const prompt = target
+        ? `/trailboard 请总结当前对话这一阶段的推进进展（只记大跨度阶段成果与当前停驻点/下一步，不记琐碎改动），如有需要同步相关 .md 文档，然后调用 log_progress 记录到项目「${target.title}」（id=${target.id}）。`
+        : `/trailboard 请总结当前对话这一阶段的推进进展（只记大跨度阶段成果与当前停驻点/下一步，不记琐碎改动），先用 find_project 按当前工作区匹配对应项目（未匹配则列出项目确认），按需同步相关 .md 文档后调用 log_progress 记入时间线。`;
+      await sendHostMessage(
+        prompt,
+        target ? `已发给左侧对话，总结并记入「${target.title}」` : '已发给左侧对话，正在总结当前进展'
+      );
+    } finally {
+      setSummarizing(false);
+    }
+  };
 
   const toggleZone = (zone: ProjectZone, idx: number, hasCards: boolean) => {
     const isOpen = openZones[zone];
@@ -46,6 +74,18 @@ export const BoardView: React.FC = () => {
         <button className="btn" onClick={() => open('new')}>+ 新建</button>
         <button className="btn" onClick={() => open('join')}>加入</button>
         <button className="btn" onClick={() => open('trash')}>垃圾箱{trashCount ? ` (${trashCount})` : ''}</button>
+        <button
+          className="btn board-summary-btn"
+          disabled={summarizing}
+          title={
+            boundProject
+              ? `发送给左侧当前对话，总结阶段推进并记入「${boundProject.title}」`
+              : '发送给左侧当前对话，总结本阶段推进并记入对应项目时间线'
+          }
+          onClick={() => void summarizeProgress()}
+        >
+          {summarizing ? '发送中…' : '总结进展'}
+        </button>
       </div>
 
       {items.length === 0 && (

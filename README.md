@@ -1,27 +1,28 @@
 # Trailboard
 
-> Agent-driven, shareable project board for **Google Antigravity** — track side-project ideas and ongoing work through Markdown docs and an Agent-maintained timeline, and invite friends to collaborate per project.
+> Lightweight Agent-driven, human-browsable project trail board for **Google Antigravity** — recall where every side project or collaboration left off in seconds, without turning your board into a noisy commit log.
 >
-> 由 Agent 驱动的可共享项目跟踪看板插件，面向 Antigravity 侧边栏（黑白极简风 + 可插拔模块化架构，详见 [`ARCHITECTURE.md`](./ARCHITECTURE.md)）。
+> 面向 Google Antigravity 侧边栏的**轻量 Agent 驱动、人类浏览的项目路标板**——帮你在多项目并行时一眼记住推进到哪、一键跳回对话上下文，并支持按项目邀请朋友协作（模块化架构详见 [`ARCHITECTURE.md`](./ARCHITECTURE.md)）。
 
 ## Features / 核心能力
 
-1. **Personal Zones & Zero-Noise Cards / 个人分区与极简卡片**
-   - Single-column sidebar layout with 3 personal zones: **正在跟进** / **搁置中** / **归档区**, plus a 30-day **垃圾箱** (never deletes `.md` files on disk). No artificial progress bars or limits.
-   - Each card shows: custom project title (click to open detail view), main document (`项目介绍.md`, opens directly in Antigravity's native document viewer), and recent timeline (latest 3 entries by default; expand to scroll the last 5 days grouped by day).
-2. **Markdown Docs as Source of Truth / 项目文档即事实源**
-   - Project detail page scans all `.md` files in the project's docs folder (`项目介绍.md`, `spec.md`, `roadmap.md`, `issue_*.md`, etc., auto-grouped by subfolder and `issue_*`).
+1. **Personal Zones & Sticky Sidebar / 个人分区与双向吸附侧边栏**
+   - Monochrome single-column sidebar following host light/dark theme, with 3 personal zones (**正在跟进** / **搁置中** / **归档区**, all expanded by default with top/bottom sticky docking) plus a 30-day **垃圾箱** (never deletes `.md` files on disk). No artificial progress bars or limits.
+   - Each card stays ultra-scannable: project title + right-aligned `项目介绍.md` (opens in Antigravity's native document viewer), bound conversation tracker, and a sparse milestone timeline.
+2. **Markdown Docs as Source of Truth / 当前态文档即事实源**
+   - Project detail page scans all `.md` files in the project's docs folder (`项目介绍.md`, `spec.md`, `issue_*.md`, etc., auto-grouped by subfolder and `issue_*`) and supports clickable remote repository links (`repoUrl`).
    - New ideas live in your board directory (`~/ProjectBoard/<project>`), and can be relocated into a code repo (`<repo>/docs`) with one click once work starts.
-3. **Agent-Driven Timeline / 由 Agent 维护的时间线**
-   - Designed to help you instantly recall where a project left off after weeks away.
-   - Timeline entries are written by your Agent (`log_progress`, auto-tagged `<machine-or-nickname>·<agent>`); manual editing is off by default and toggleable under Settings → Developer Options.
-4. **Per-Project Invite Sharing / 按项目邀请码共享**
+3. **Lightweight Agent-Driven Timeline / 轻量克制的推进路标**
+   - Designed for **human recall**, not per-commit noise: Agents do not spam the timeline on every small tweak.
+   - Click the **「总结进展」** button in the board toolbar (or ask your Agent) whenever you finish a meaningful phase to summarize where things stand and record a milestone via `log_progress` (auto-tagged `<machine-or-nickname>·<agent>`). Manual editing stays off by default under Settings → Developer Options.
+4. **Live Conversation Tracker & Jump (Sidecar) / 宿主对话跟踪与一键跳转**
+   - Runs as a native Antigravity Sidecar alongside the MCP server: bind the current left-hand conversation from any card's `...` menu, see live status (**进行中** / **未读** / idle), and click to jump straight back to that conversation.
+5. **Per-Project Invite Sharing / 按项目邀请码共享**
    - Powered by a free, self-hosted **Google Apps Script** backend (Google Sheets + Google Drive, see [`apps-script/DEPLOY_GUIDE.md`](./apps-script/DEPLOY_GUIDE.md)).
    - Only the owner deploys once; friends just paste a `FQP1:` invite code to join that single project.
    - Bidirectional `.md` sync with conflict preservation (`.conflict.md` for Agent-assisted merge). Collaborators cannot rename, delete, rotate invite codes, or re-share the project.
-5. **Toggleable Modules / 可开关模块**
-   - **对话监控** (on by default): monitor live local Antigravity conversations, bind them to projects, and show collaborator Agent presence.
-   - **共享额度日历** (off by default): Google shared quota booking calendar with exclusive/shared conflict detection. Disabling a module hides both its UI tab and MCP tools.
+6. **Toggleable Experimental Modules / 可开关实验性模块**
+   - **对话监控** & **共享额度日历** (both off by default, marked experimental): toggle anytime in Settings; disabling a module hides both its UI tab and MCP tools.
 
 ---
 

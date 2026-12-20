@@ -12,6 +12,9 @@ export type ToolCaller = <T = any>(name: string, args?: Record<string, unknown>)
 interface SidecarBridge {
   conversationId?: string;
   fetch?: typeof fetch;
+  agent?: {
+    sendMessage?: (text: string) => Promise<unknown> | void;
+  };
   ui?: {
     toggleConversation?: (conversationId: string) => Promise<unknown> | void;
     toggleAuxPane?: (opts: { tabType: 'fileView' | 'browserView'; uri: string }) => Promise<unknown> | void;
@@ -193,6 +196,33 @@ export async function openConversationInHost(conversationId: string): Promise<bo
     }
   }
   return false;
+}
+
+/** 向当前左侧宿主对话发送一条消息（Sidecar agent.sendMessage 或 MCP Apps sendMessage） */
+export async function sendMessageToHost(app: App | null, text: string): Promise<boolean> {
+  const prompt = text.trim();
+  if (!prompt) return false;
+  const sc = getSidecar();
+  if (typeof sc?.agent?.sendMessage === 'function') {
+    try {
+      await Promise.resolve(sc.agent.sendMessage(prompt));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  if (!app) return false;
+  try {
+    const caps = (app as any).getHostCapabilities?.();
+    if (caps && !caps.message) return false;
+    const res = await (app as any).sendMessage({
+      role: 'user',
+      content: [{ type: 'text', text: prompt }],
+    });
+    return !res?.isError;
+  } catch {
+    return false;
+  }
 }
 
 /** 在系统浏览器中打开 http/https 外链 */

@@ -13,6 +13,7 @@ import {
   openExternalLink,
   openFileInHost,
   resolveHostConversation,
+  sendMessageToHost,
   syncSidecarTheme,
 } from './core/host-bridge.js';
 import { UpdateModal } from './core/UpdateModal.js';
@@ -123,6 +124,24 @@ export const DashboardApp: React.FC = () => {
     [refresh, toast]
   );
 
+  const sendHostMessage = useCallback(
+    async (text: string, successToast = '已发送给左侧对话') => {
+      const sent = await sendMessageToHost(appRef.current, text);
+      if (sent) {
+        toast(successToast);
+        return true;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        toast('当前视图无法直发左侧对话，已复制总结指令');
+      } catch {
+        toast('当前视图不支持直发左侧对话');
+      }
+      return false;
+    },
+    [toast]
+  );
+
   // 连接宿主：Sidecar 模式直连本地 HTTP API；MCP App 模式走 ext-apps 握手
   useEffect(() => {
     let disposed = false;
@@ -205,6 +224,7 @@ export const DashboardApp: React.FC = () => {
     openDoc,
     openExternal,
     openConversation,
+    sendHostMessage,
     hostConversationId,
     resolveHostConversation,
     route,
