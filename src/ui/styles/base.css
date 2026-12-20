@@ -82,6 +82,7 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding-bottom: 24px;
 }
 
 /* 外壳 */
@@ -147,7 +148,7 @@ textarea {
   flex: 1;
   overflow-y: auto;
   scrollbar-gutter: stable;
-  padding: 12px calc(var(--page-x) - var(--scrollbar-w)) 24px var(--page-x);
+  padding: 12px calc(var(--page-x) - var(--scrollbar-w)) 0 var(--page-x);
 }
 .main::-webkit-scrollbar {
   width: var(--scrollbar-w);
