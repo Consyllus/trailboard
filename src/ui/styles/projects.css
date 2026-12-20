@@ -25,7 +25,7 @@
 .zone-head {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   border: none;
   background: none;
   padding: 0;
@@ -34,8 +34,12 @@
   text-align: left;
 }
 .caret {
-  width: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 9px;
   color: var(--fg-3);
+  flex-shrink: 0;
 }
 .zone-body {
   display: flex;
@@ -47,6 +51,27 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.project-card-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto var(--card-action);
+  column-gap: var(--card-gap);
+  align-items: center;
+}
+.card-head-main {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.project-card-head > .doc-chip {
+  grid-column: 2;
+  justify-self: end;
+}
+.project-card-head > .menu {
+  grid-column: 3;
+  justify-self: end;
 }
 .project-card.zone-archived {
   opacity: 0.72;
@@ -108,7 +133,7 @@
   min-width: 0;
 }
 
-/* 对话跟踪区（时间线上方） */
+/* 对话跟踪区（时间线上方，与卡片头部及时间线共用同一栅格） */
 .conv-track {
   display: flex;
   flex-direction: column;
@@ -118,10 +143,12 @@
   border-bottom: 1px solid var(--line);
 }
 .conv-track-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--card-action);
+  column-gap: var(--card-gap);
   align-items: center;
-  gap: 4px;
   min-height: 24px;
+  margin: 0 -4px;
   padding: 0 4px;
   border-radius: var(--radius);
 }
@@ -129,17 +156,21 @@
   background: var(--bg-2);
 }
 .conv-track-link {
-  flex: 1;
+  grid-column: 1;
   min-width: 0;
   min-height: 24px;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   border: none;
   background: none;
-  padding: 0 2px;
+  padding: 0;
   cursor: pointer;
   text-align: left;
+}
+.conv-track-link .pulse {
+  width: var(--dot-size);
+  height: var(--dot-size);
 }
 .conv-track-title {
   flex: 1;
@@ -155,8 +186,8 @@
   color: var(--fg-2);
 }
 .conv-dot {
-  width: 7px;
-  height: 7px;
+  width: var(--dot-size);
+  height: var(--dot-size);
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -188,14 +219,17 @@
   font-weight: 600;
 }
 .conv-track-unbind {
+  grid-column: 2;
+  justify-self: end;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: var(--card-action);
+  height: 22px;
   border: none;
   background: none;
   padding: 0;
+  border-radius: var(--radius);
   cursor: pointer;
   color: var(--fg-3);
   font-size: 13px;

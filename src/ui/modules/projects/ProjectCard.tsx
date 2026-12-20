@@ -19,17 +19,18 @@ export const ProjectCard: React.FC<{
 
   return (
     <article className={`card project-card zone-${project.zone}`}>
-      <header className="card-head">
-        <button className="card-title" onClick={() => navigate({ name: 'project', projectId: project.id })}>
-          {project.title}
-        </button>
-        <ShareTag project={project} />
-        <RunningBadge
-          project={project}
-          me={snapshot.settings.memberName}
-          remoteOnly={project.trackedConversations.length > 0}
-        />
-        <span className="spacer" />
+      <header className="card-head project-card-head">
+        <div className="card-head-main">
+          <button className="card-title" onClick={() => navigate({ name: 'project', projectId: project.id })}>
+            {project.title}
+          </button>
+          <ShareTag project={project} />
+          <RunningBadge
+            project={project}
+            me={snapshot.settings.memberName}
+            remoteOnly={project.trackedConversations.length > 0}
+          />
+        </div>
         <MainDocChip project={project} />
         <DotsMenu items={buildProjectMenu(project, actions, openModal, hostConversationId)} />
       </header>
