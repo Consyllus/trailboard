@@ -1,13 +1,7 @@
 ---
 name: trailboard
 description: >-
-  Operate Trailboard (项目协作看板) MCP tools and side pane. Activate ONLY when
-  the user explicitly asks to open Trailboard / the project board, check where a
-  project left off, summarize and log a milestone to the timeline, manage or
-  share board projects, or use enabled conversations/calendar tools. Do NOT
-  activate during routine coding, bug fixing, refactoring, UI tweaks, or normal
-  commits unless the user explicitly mentions Trailboard or asks to record
-  progress.
+  Activate ONLY when the user explicitly asks to open Trailboard / the project board (项目协作看板), check where a project left off, summarize and log a milestone to the timeline, or manage/share board projects. Do NOT activate during routine coding unless explicitly requested.
 ---
 
 # Trailboard · 工具使用手册
@@ -60,12 +54,7 @@ description: >-
    - 新想法：调用 `register_project(title="...", intro="...")`（不传目录，自动创建 `项目介绍.md`）。
    - 已有仓库：调用 `register_project(title="...", rootDir="...", repoUrl?)`，或用 `update_project(projectId=..., docsDir="...", moveDocs=true, repoUrl?)` 迁入仓库。
 
-## 4. 操作红线
-
-- 协作者不可修改项目标题、删除/彻底清除项目、重置邀请码或转分享他人项目。
-- `delete_project` 仅移除看板记录，绝不删除磁盘上的 `.md` 文件。
-
-## 5. 按需查阅文档（常规调用勿读）
+## 4. 按需查阅文档（常规调用勿读）
 
 - 需回答产品理念、分区/时间线/对话跟踪设计、共享冲突机制或权限细节 → 读取 [references/product.md](references/product.md)
 - 需协助部署 Google Apps Script 协作后端或排查连接故障 → 读取插件根目录下的 `apps-script/DEPLOY_GUIDE.md`
