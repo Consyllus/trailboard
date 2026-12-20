@@ -115,9 +115,18 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border-left-width: 3px;
-  padding-left: calc(var(--card-x) - 2px);
+  border-left-width: 5px;
+  padding-left: calc(var(--card-x) - 4px);
   touch-action: pan-y;
+  cursor: grab;
+}
+.project-card .tl-text {
+  cursor: text;
+}
+.project-card .tl-scroll,
+.project-card .menu-pop,
+.project-card .tl-input {
+  cursor: default;
 }
 .project-card:hover {
   border-color: var(--line-2);
