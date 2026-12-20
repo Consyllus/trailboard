@@ -14,23 +14,30 @@ description: >-
 
 以下工具均由 Trailboard MCP Server 提供（前缀视宿主命名空间而定，例如 `trailboard_trailboard`）：
 
-| 分类 | 工具名 | 用途 |
-| :--- | :--- | :--- |
-| 看板界面 | `open_dashboard` | 打开看板（参数：`view?` = `board`/`project`/`conversations`/`calendar`/`settings`，`projectId?`） |
-| 项目查询 | `list_projects` | 列出看板上的项目（可按分区过滤或含垃圾箱） |
-| 项目查询 | `find_project` | 按工作区或文件绝对路径匹配对应项目 |
-| 项目查询 | `get_project_context` | 一次获取项目的文档清单与最近时间线 |
-| 项目管理 | `register_project` | 登记新项目（不传目录建在看板目录；传 `rootDir` 指向代码仓库） |
-| 项目管理 | `update_project` | 修改标题、个人分区、文档目录（可 `moveDocs` 迁移）、`rootDir`、`repoUrl` |
-| 项目管理 | `delete_project` / `restore_project` | 移入垃圾箱（`permanent=true` 彻底删除看板记录）/ 从垃圾箱恢复 |
-| 对话绑定 | `bind_conversation` | 绑定或解绑当前对话与项目（`action`: `bind` / `unbind`） |
-| 时间线 | `log_progress` | 向项目时间线追加一条进展（可传 `docs` 关联相对路径文档） |
-| 时间线 | `edit_timeline` | 修改或删除指定时间线条目 |
-| 项目共享 | `share_project` | 生成/重置邀请码或停止共享（`action`: `share` / `rotate` / `unshare`） |
-| 项目共享 | `join_project` / `leave_project` | 通过 `FQP1:` 邀请码加入他人项目 / 退出共享项目 |
-| 项目共享 | `sync_projects` | 立即与协作后端双向同步时间线、成员与 `.md` 文档 |
-| 可选模块 | `list_conversations` | （对话监控开启时）查看本机对话运行状态 |
-| 可选模块 | `list/create/update/delete_calendar_booking` | （共享额度日历开启时）管理共享额度预约时段 |
+### 看板界面
+- `open_dashboard`：打开看板（参数：`view?` = `board`/`project`/`conversations`/`calendar`/`settings`，`projectId?`）
+
+### 项目查询与管理
+- `list_projects`：列出看板上的项目（可按分区过滤或含垃圾箱）
+- `find_project`：按工作区或文件绝对路径匹配对应项目
+- `get_project_context`：一次获取项目的文档清单与最近时间线
+- `register_project`：登记新项目（不传目录建在看板目录；传 `rootDir` 指向代码仓库）
+- `update_project`：修改标题、个人分区、文档目录（可 `moveDocs` 迁移）、`rootDir`、`repoUrl`
+- `delete_project` / `restore_project`：移入垃圾箱（`permanent=true` 彻底删除看板记录）/ 从垃圾箱恢复
+
+### 时间线与对话
+- `log_progress`：向项目时间线追加一条进展（可传 `docs` 关联相对路径文档）
+- `edit_timeline`：修改或删除指定时间线条目
+- `bind_conversation`：绑定或解绑当前对话与项目（`action`: `bind` / `unbind`）
+
+### 项目共享
+- `share_project`：生成/重置邀请码或停止共享（`action`: `share` / `rotate` / `unshare`）
+- `join_project` / `leave_project`：通过 `FQP1:` 邀请码加入他人项目 / 退出共享项目
+- `sync_projects`：立即与协作后端双向同步时间线、成员与 `.md` 文档
+
+### 可选模块（仅用户开启后可用）
+- `list_conversations`：查看本机对话运行状态（对话监控）
+- `list_calendar_bookings` / `create_calendar_booking` / `update_calendar_booking` / `delete_calendar_booking`：管理共享额度预约时段（共享额度日历）
 
 ## 2. 打开看板界面
 
