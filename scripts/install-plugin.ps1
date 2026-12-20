@@ -14,7 +14,7 @@ New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $TargetDir "dist") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $TargetDir "sidecars\board") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $TargetDir "assets") | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $TargetDir "skills\trailboard") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $TargetDir "skills\trailboard\references") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $TargetDir "apps-script") | Out-Null
 
 Copy-Item -Force (Join-Path $RepoRoot "plugin.json") $TargetDir
@@ -27,6 +27,7 @@ Copy-Item -Force (Join-Path $RepoRoot "sidecars\board\sidecar.json") (Join-Path 
 Copy-Item -Force (Join-Path $RepoRoot "sidecars\board\main.mjs") (Join-Path $TargetDir "sidecars\board")
 Copy-Item -Force (Join-Path $RepoRoot "assets\logo.svg") (Join-Path $TargetDir "assets")
 Copy-Item -Force (Join-Path $RepoRoot "skills\trailboard\SKILL.md") (Join-Path $TargetDir "skills\trailboard")
+Copy-Item -Force (Join-Path $RepoRoot "skills\trailboard\references\product.md") (Join-Path $TargetDir "skills\trailboard\references")
 Copy-Item -Force (Join-Path $RepoRoot "apps-script\Code.gs") (Join-Path $TargetDir "apps-script")
 Copy-Item -Force (Join-Path $RepoRoot "apps-script\DEPLOY_GUIDE.md") (Join-Path $TargetDir "apps-script")
 

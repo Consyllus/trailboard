@@ -9,12 +9,13 @@ if [[ ! -f "$REPO_ROOT/dist/server.mjs" || ! -f "$REPO_ROOT/dist/index.html" || 
   exit 1
 fi
 
-mkdir -p "$TARGET_DIR/dist" "$TARGET_DIR/sidecars/board" "$TARGET_DIR/assets" "$TARGET_DIR/skills/trailboard" "$TARGET_DIR/apps-script"
+mkdir -p "$TARGET_DIR/dist" "$TARGET_DIR/sidecars/board" "$TARGET_DIR/assets" "$TARGET_DIR/skills/trailboard/references" "$TARGET_DIR/apps-script"
 cp "$REPO_ROOT/plugin.json" "$REPO_ROOT/mcp_config.json" "$REPO_ROOT/README.md" "$REPO_ROOT/LICENSE" "$TARGET_DIR/"
 cp "$REPO_ROOT/dist/server.mjs" "$REPO_ROOT/dist/index.html" "$TARGET_DIR/dist/"
 cp "$REPO_ROOT/sidecars/board/sidecar.json" "$REPO_ROOT/sidecars/board/main.mjs" "$TARGET_DIR/sidecars/board/"
 cp "$REPO_ROOT/assets/logo.svg" "$TARGET_DIR/assets/"
 cp "$REPO_ROOT/skills/trailboard/SKILL.md" "$TARGET_DIR/skills/trailboard/"
+cp "$REPO_ROOT/skills/trailboard/references/product.md" "$TARGET_DIR/skills/trailboard/references/"
 cp "$REPO_ROOT/apps-script/Code.gs" "$REPO_ROOT/apps-script/DEPLOY_GUIDE.md" "$TARGET_DIR/apps-script/"
 
 echo "Installed Trailboard plugin to: $TARGET_DIR"
