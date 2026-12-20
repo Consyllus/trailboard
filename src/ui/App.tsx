@@ -215,42 +215,42 @@ export const DashboardApp: React.FC = () => {
     <DashboardProvider value={ctx}>
       <div className="shell">
         <header className="topbar">
-          <span className="brand">Trailboard</span>
-          <span className="spacer" />
-          {snapshot.update?.hasUpdate && snapshot.update.latestVersion && (
+          <nav className="nav-tabs" aria-label="主导航">
+            {modules.map((m) => (
+              <button
+                key={m.id}
+                className={`nav-tab ${m.id === active.id ? 'active' : ''}`}
+                onClick={() => setRoute(m.id === 'board' ? { name: 'board' } : { name: 'module', moduleId: m.id })}
+              >
+                {m.label}
+                {m.badge?.(snapshot) && <span className="nav-badge">{m.badge(snapshot)}</span>}
+              </button>
+            ))}
+          </nav>
+          <div className="topbar-actions">
+            {snapshot.update?.hasUpdate && snapshot.update.latestVersion && (
+              <button
+                className="update-pill mono"
+                title="查看更新日志并一键更新"
+                onClick={() => setUpdateOpen(true)}
+              >
+                ↑ v{snapshot.update.latestVersion}
+              </button>
+            )}
             <button
-              className="update-pill mono"
-              title="查看更新日志并一键更新"
-              onClick={() => setUpdateOpen(true)}
+              className="link-btn muted small"
+              disabled={syncing}
+              title="立即同步共享项目和日历"
+              onClick={async () => {
+                setSyncing(true);
+                await refresh({ remote: true });
+                setSyncing(false);
+              }}
             >
-              ↑ v{snapshot.update.latestVersion}
+              {syncing ? '同步中…' : '↻ 同步'}
             </button>
-          )}
-          <button
-            className="link-btn muted small"
-            disabled={syncing}
-            title="立即同步共享项目和日历"
-            onClick={async () => {
-              setSyncing(true);
-              await refresh({ remote: true });
-              setSyncing(false);
-            }}
-          >
-            {syncing ? '同步中…' : '↻ 同步'}
-          </button>
+          </div>
         </header>
-        <nav className="nav">
-          {modules.map((m) => (
-            <button
-              key={m.id}
-              className={`nav-tab ${m.id === active.id ? 'active' : ''}`}
-              onClick={() => setRoute(m.id === 'board' ? { name: 'board' } : { name: 'module', moduleId: m.id })}
-            >
-              {m.label}
-              {m.badge?.(snapshot) && <span className="nav-badge">{m.badge(snapshot)}</span>}
-            </button>
-          ))}
-        </nav>
         <main className="main">
           {route.name === 'project' ? <ProjectDetail projectId={route.projectId} /> : <active.View />}
         </main>

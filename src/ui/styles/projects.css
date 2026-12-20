@@ -141,17 +141,17 @@
   color: var(--ok);
 }
 
-/* 卡片标题栏右侧主文档入口 */
+/* 卡片标题栏右侧主文档入口（无胶囊包裹，用灰色下划线暗示可跳转） */
 .doc-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   max-width: 150px;
   min-width: 0;
-  padding: 2px 7px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--bg-2);
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
   color: var(--fg-2);
   font-size: 11.5px;
   line-height: 1.4;
@@ -159,8 +159,10 @@
   flex-shrink: 1;
 }
 .doc-chip:hover {
-  border-color: var(--line-2);
   color: var(--fg);
+}
+.doc-chip:hover .doc-chip-name {
+  text-decoration-color: var(--fg);
 }
 .doc-chip.conflict .doc-chip-name {
   color: var(--warn);
@@ -170,6 +172,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 /* 对话跟踪区（时间线上方，与卡片头部及时间线共用同一栅格） */
