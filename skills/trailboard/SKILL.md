@@ -1,11 +1,14 @@
 ---
 name: trailboard
 description: >-
-  Open and operate Trailboard (项目协作看板) in Google Antigravity. Use whenever
-  the user asks to open Trailboard / the project board, check where a project
-  left off, summarize and log a milestone to the timeline, register/update/move/
-  delete/restore a project, bind a conversation to a project, share/join/sync a
-  shared project, or manage optional conversations/calendar tools when enabled.
+  Operate Trailboard (项目协作看板) MCP tools and side pane. Activate ONLY when
+  the user explicitly asks to open Trailboard / the project board, check where a
+  project left off, summarize and log a milestone to the timeline,
+  register/update/move/delete/restore a project, bind a conversation,
+  share/join/sync a shared project, or use enabled conversations/calendar tools.
+  Do NOT activate during routine coding, bug fixing, refactoring, UI tweaks, or
+  normal commits unless the user explicitly mentions Trailboard or asks to
+  record progress.
 ---
 
 # Trailboard · 工具使用手册
@@ -50,8 +53,8 @@ description: >-
    - 调用 `find_project(path="<当前工作区路径>")` 定位项目；
    - 调用 `get_project_context(projectId=...)` 获取文档清单与最近时间线，再按需直接读取对应 `.md` 文件了解细节；
    - 若文档清单中存在 `*.conflict.md`，先协助用户将冲突内容合并回原文件并删除 `*.conflict.md`，再调用 `sync_projects`。
-2. **记录阶段进展（仅在指令触发时执行）**
-   - **触发条件**：常规开发、修小 bug、微调样式时不要主动写时间线；仅在用户明确要求或点击看板「总结进展」按钮时写入。
+2. **记录阶段进展**
+   - 仅在用户明确要求记录进展时写入时间线（常规开发、修小 bug、调样式不主动写入）；
    - 写入前按需更新项目文档目录中的相关 `.md` 文件（如 `项目介绍.md`、`spec.md`、`issue_*.md`）；
    - 调用 `log_progress` 追加一条简洁记录（`docs` 传相对文档目录的路径），内容写明「完成了哪一阶段 + 当前停驻点/下一步」，不写琐碎改动流水。
 3. **登记新想法 vs 已有代码仓库**
