@@ -136,6 +136,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 68px;
   padding: 2px 10px;
   border: 1px solid var(--fg);
   border-radius: 999px;
@@ -146,10 +147,19 @@ textarea {
   line-height: 1.5;
   cursor: pointer;
   white-space: nowrap;
-  transition: opacity 0.14s ease;
+  transition: opacity 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.summary-pill.confirming {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #ffffff;
+  font-weight: 600;
+}
+[data-theme='dark'] .summary-pill.confirming {
+  color: #0d0d0d;
 }
 .summary-pill:hover:not(:disabled) {
-  opacity: 0.84;
+  opacity: 0.86;
 }
 .summary-pill:disabled {
   opacity: 0.5;

@@ -38,8 +38,10 @@ export const DashboardApp: React.FC = () => {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [summarizing, setSummarizing] = useState(false);
+  const [confirmSummary, setConfirmSummary] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
   const [hostConversationId, setHostConversationId] = useState(() => getHostConversationId());
+  const summaryBtnRef = useRef<HTMLButtonElement | null>(null);
   const toastTimer = useRef<number | null>(null);
   const rangeRef = useRef<{ rangeStart?: string; rangeEnd?: string }>({});
 
@@ -198,6 +200,25 @@ export const DashboardApp: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [connected, interval, refresh]);
 
+  // 「总结进展」二次确认：点击其它区域或按 Esc 恢复原态
+  useEffect(() => {
+    if (!confirmSummary) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (summaryBtnRef.current && !summaryBtnRef.current.contains(e.target as Node)) {
+        setConfirmSummary(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setConfirmSummary(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [confirmSummary]);
+
   if (!snapshot) {
     return <div className="loading mono muted">正在加载 Trailboard…</div>;
   }
@@ -291,16 +312,28 @@ export const DashboardApp: React.FC = () => {
               {syncing ? '同步中…' : '↻ 同步'}
             </button>
             <button
-              className="summary-pill"
+              ref={summaryBtnRef}
+              className={`summary-pill${confirmSummary ? ' confirming' : ''}`}
               disabled={summarizing}
               title={
-                summaryTarget
-                  ? `发送给左侧当前对话，总结阶段推进并记入「${summaryTarget.title}」`
-                  : '发送给左侧当前对话，总结本阶段推进并记入对应项目时间线'
+                confirmSummary
+                  ? '再次点击将发送总结指令给左侧对话，点击其它区域取消'
+                  : summaryTarget
+                    ? `发送给左侧当前对话，总结阶段推进并记入「${summaryTarget.title}」`
+                    : '发送给左侧当前对话，总结本阶段推进并记入对应项目时间线'
               }
-              onClick={() => void summarizeProgress()}
+              onBlur={() => setConfirmSummary(false)}
+              onClick={() => {
+                if (summarizing) return;
+                if (!confirmSummary) {
+                  setConfirmSummary(true);
+                  return;
+                }
+                setConfirmSummary(false);
+                void summarizeProgress();
+              }}
             >
-              {summarizing ? '发送中…' : '总结进展'}
+              {summarizing ? '发送中…' : confirmSummary ? '确认发送' : '总结进展'}
             </button>
           </div>
         </header>
