@@ -4,12 +4,15 @@ import { Empty } from '../../core/components.js';
 import { useDashboard } from '../../core/context.js';
 import { useProjectModals } from './modals/ProjectModals.js';
 import { ProjectCard } from './ProjectCard.js';
+import { useBoardDrag } from './use-board-drag.js';
+import { useProjectActions } from './use-project-actions.js';
 
 const ZONE_HEAD_HEIGHT = 32;
 
-/** 首页看板：三个个人分区默认展开，分区标题支持上下双向粘性吸附（始终保留在视口内） */
+/** 首页看板：三个个人分区默认展开、上下双向粘性吸附，支持长按卡片空白区纵轴拖拽排序与跨区移动 */
 export const BoardView: React.FC = () => {
-  const { snapshot, hostConversationId, resolveHostConversation, sendHostMessage } = useDashboard();
+  const { snapshot, hostConversationId, resolveHostConversation, sendHostMessage, toast } = useDashboard();
+  const actions = useProjectActions();
   const { open, element } = useProjectModals();
   const items = snapshot.projects.items;
   const trashCount = snapshot.projects.trash.length;
@@ -20,7 +23,19 @@ export const BoardView: React.FC = () => {
     parked: true,
     archived: true,
   });
+  const boardRef = useRef<HTMLDivElement | null>(null);
   const anchorRefs = useRef<Partial<Record<ProjectZone, HTMLDivElement | null>>>({});
+
+  const { drag, handleCardPointerDown } = useBoardDrag({
+    boardRef,
+    onDrop: (project, targetZone, targetIndex, originZone) => {
+      if (targetZone !== originZone) {
+        setOpenZones((prev) => ({ ...prev, [targetZone]: true }));
+        toast(`已移到「${ZONE_LABELS[targetZone]}」`);
+      }
+      void actions.reorder(project, targetZone, targetIndex);
+    },
+  });
 
   const boundProject = hostConversationId
     ? items.find((p) => p.conversationIds.includes(hostConversationId))
@@ -69,7 +84,7 @@ export const BoardView: React.FC = () => {
   };
 
   return (
-    <div className="board">
+    <div className="board" ref={boardRef}>
       <div className="board-actions">
         <button className="btn" onClick={() => open('new')}>+ 新建</button>
         <button className="btn" onClick={() => open('join')}>加入</button>
@@ -95,23 +110,55 @@ export const BoardView: React.FC = () => {
       )}
 
       {ZONE_ORDER.map((zone, idx) => {
-        const list = items.filter((p) => p.zone === zone);
+        const fullList = items.filter((p) => p.zone === zone);
+        const visibleList = drag ? fullList.filter((p) => p.id !== drag.project.id) : fullList;
         const isOpen = openZones[zone];
+        const isTargetZone = drag?.targetZone === zone;
+        const isHeaderDrop = drag?.overHeaderZone === zone;
+        const showPlaceholderInBody = Boolean(drag && isTargetZone && isOpen && !isHeaderDrop);
+        const showBody = (isOpen && (visibleList.length > 0 || (zone === 'active' && items.length > 0))) || showPlaceholderInBody;
+
         const stickyStyle = {
           '--zone-top': `${idx * ZONE_HEAD_HEIGHT}px`,
           '--zone-bottom': `${(ZONE_ORDER.length - 1 - idx) * ZONE_HEAD_HEIGHT}px`,
         } as React.CSSProperties;
 
+        const nodes: React.ReactNode[] = [];
+        const insertAt = showPlaceholderInBody ? Math.max(0, Math.min(drag!.targetIndex, visibleList.length)) : -1;
+        visibleList.forEach((p, i) => {
+          if (i === insertAt) {
+            nodes.push(
+              <div key="__drop_placeholder__" className="card-placeholder" style={{ height: drag!.height }} />
+            );
+          }
+          const origIdx = fullList.findIndex((x) => x.id === p.id);
+          nodes.push(
+            <ProjectCard
+              key={p.id}
+              project={p}
+              openModal={open}
+              onPointerDown={(ev) => handleCardPointerDown(ev, p, origIdx)}
+            />
+          );
+        });
+        if (insertAt === visibleList.length) {
+          nodes.push(
+            <div key="__drop_placeholder__" className="card-placeholder" style={{ height: drag!.height }} />
+          );
+        }
+
         return (
           <React.Fragment key={zone}>
             <button
-              className={`zone-head zone-sticky ${idx > 0 ? 'has-sep' : ''}`}
+              className={`zone-head zone-sticky ${idx > 0 ? 'has-sep' : ''}${isHeaderDrop || (isTargetZone && !isOpen) ? ' zone-drop-target' : ''}`}
+              data-zone-head={zone}
               style={stickyStyle}
-              onClick={() => toggleZone(zone, idx, list.length > 0)}
+              onClick={() => toggleZone(zone, idx, fullList.length > 0)}
             >
               <span className="caret">{isOpen ? '▾' : '▸'}</span>
               <span>{ZONE_LABELS[zone]}</span>
-              <span className="muted">({list.length})</span>
+              <span className="muted">({fullList.length})</span>
+              {(isHeaderDrop || (isTargetZone && !isOpen)) && <span className="zone-drop-hint">松开移入</span>}
             </button>
             <div
               className="zone-anchor"
@@ -119,18 +166,27 @@ export const BoardView: React.FC = () => {
                 anchorRefs.current[zone] = node;
               }}
             />
-            {isOpen && (list.length > 0 || (zone === 'active' && items.length > 0)) && (
-              <div className="zone-body">
-                {list.length ? (
-                  list.map((p) => <ProjectCard key={p.id} project={p} openModal={open} />)
-                ) : (
-                  <div className="muted small">没有正在跟进的项目</div>
-                )}
+            {showBody && (
+              <div className="zone-body" data-zone-body={zone}>
+                {nodes.length ? nodes : <div className="muted small">没有正在跟进的项目</div>}
               </div>
             )}
           </React.Fragment>
         );
       })}
+
+      {drag && (
+        <div
+          className="card-drag-overlay"
+          style={{
+            left: drag.left,
+            top: drag.top,
+            width: drag.width,
+          }}
+        >
+          <ProjectCard project={drag.project} openModal={open} isOverlay />
+        </div>
+      )}
       {element}
     </div>
   );

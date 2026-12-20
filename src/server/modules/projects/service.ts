@@ -196,6 +196,31 @@ export class ProjectsService {
     return next;
   }
 
+  /** 拖拽调整个人看板中的项目排序与所在分区（仅影响本地视图，不触发远端同步） */
+  reorder(id: string, zone: ProjectZone, targetIndex: number): ProjectItem {
+    return this.store.update((list) => {
+      const curIdx = list.findIndex((x) => x.id === id && !x.deletedAt);
+      if (curIdx === -1) throw new UserError(`找不到项目 ${id}`);
+      const [item] = list.splice(curIdx, 1);
+      item.zone = zone;
+      item.updatedAt = new Date().toISOString();
+
+      const zoneIndices: number[] = [];
+      list.forEach((p, i) => {
+        if (!p.deletedAt && p.zone === zone) zoneIndices.push(i);
+      });
+      const clamped = Math.max(0, Math.min(Math.floor(targetIndex), zoneIndices.length));
+      if (zoneIndices.length === 0) {
+        list.push(item);
+      } else if (clamped >= zoneIndices.length) {
+        list.splice(zoneIndices[zoneIndices.length - 1] + 1, 0, item);
+      } else {
+        list.splice(zoneIndices[clamped], 0, item);
+      }
+      return { ...item };
+    });
+  }
+
   // ---------- 时间线 ----------
 
   async logProgress(

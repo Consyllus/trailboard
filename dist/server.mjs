@@ -23277,6 +23277,29 @@ var ProjectsService = class {
     if (renamed && next.share) await this.hooks?.onRenamed(next);
     return next;
   }
+  /** 拖拽调整个人看板中的项目排序与所在分区（仅影响本地视图，不触发远端同步） */
+  reorder(id, zone, targetIndex) {
+    return this.store.update((list) => {
+      const curIdx = list.findIndex((x) => x.id === id && !x.deletedAt);
+      if (curIdx === -1) throw new UserError(`\u627E\u4E0D\u5230\u9879\u76EE ${id}`);
+      const [item] = list.splice(curIdx, 1);
+      item.zone = zone;
+      item.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+      const zoneIndices = [];
+      list.forEach((p, i) => {
+        if (!p.deletedAt && p.zone === zone) zoneIndices.push(i);
+      });
+      const clamped = Math.max(0, Math.min(Math.floor(targetIndex), zoneIndices.length));
+      if (zoneIndices.length === 0) {
+        list.push(item);
+      } else if (clamped >= zoneIndices.length) {
+        list.splice(zoneIndices[zoneIndices.length - 1] + 1, 0, item);
+      } else {
+        list.splice(zoneIndices[clamped], 0, item);
+      }
+      return { ...item };
+    });
+  }
   // ---------- 时间线 ----------
   async logProgress(ref, input) {
     const target = this.resolve(ref);
@@ -24190,6 +24213,21 @@ function registerProjectTools({ tools, service, view }) {
     handler: async ({ projectId, moveDocs, ...patch }) => {
       const p = await service.update(projectId, patch, { moveDocs });
       return ok(`\u5DF2\u66F4\u65B0\u9879\u76EE\u300C${p.title}\u300D\uFF08${ZONE_LABELS[p.zone]}\uFF09`, { ok: true, project: await view(p) });
+    }
+  });
+  tools.register({
+    name: "app_reorder_project",
+    title: "\u62D6\u62FD\u6392\u5E8F\u4E0E\u8DE8\u533A\u79FB\u52A8\u9879\u76EE",
+    description: "\u754C\u9762\u957F\u6309\u62D6\u62FD\u8C03\u6574\u9879\u76EE\u5728\u4E2A\u4EBA\u770B\u677F\u4E2D\u7684\u987A\u5E8F\u6216\u5206\u533A",
+    appOnly: true,
+    input: {
+      projectId: external_exports.string().min(1),
+      zone: zoneEnum,
+      index: external_exports.number().int().min(0)
+    },
+    handler: async ({ projectId, zone, index }) => {
+      const p = service.reorder(projectId, zone, index);
+      return ok("ok", { ok: true, project: await view(p) });
     }
   });
   tools.register({

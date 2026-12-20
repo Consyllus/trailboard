@@ -102,6 +102,22 @@ export function registerProjectTools({ tools, service, view }: ProjectToolDeps):
   });
 
   tools.register({
+    name: 'app_reorder_project',
+    title: '拖拽排序与跨区移动项目',
+    description: '界面长按拖拽调整项目在个人看板中的顺序或分区',
+    appOnly: true,
+    input: {
+      projectId: z.string().min(1),
+      zone: zoneEnum,
+      index: z.number().int().min(0),
+    },
+    handler: async ({ projectId, zone, index }) => {
+      const p = service.reorder(projectId, zone as ProjectZone, index);
+      return ok('ok', { ok: true, project: await view(p) });
+    },
+  });
+
+  tools.register({
     name: 'delete_project',
     title: '删除项目',
     description: `把项目移到垃圾箱（30 天后自动清除，可恢复）。permanent=true 时立即彻底删除看板记录；磁盘上的 md 文档不会被删除。共享项目的协作者删除等同于退出项目。`,

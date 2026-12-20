@@ -57,6 +57,16 @@
   border-top: 1px solid var(--line);
   box-shadow: var(--dock-shadow);
 }
+.zone-sticky.zone-drop-target {
+  background: var(--bg-3);
+  border-top-color: var(--fg);
+}
+.zone-drop-hint {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fg-2);
+}
 .zone-anchor {
   height: 0;
   flex-shrink: 0;
@@ -76,12 +86,38 @@
   padding: 6px 0 14px;
 }
 
+/* 长按纵轴拖拽排序与跨区移动 */
+.board-dragging,
+.board-dragging * {
+  user-select: none !important;
+  cursor: grabbing !important;
+}
+.card-placeholder {
+  border: 1.5px dashed var(--line-2);
+  border-radius: var(--radius);
+  background: var(--bg-2);
+  flex-shrink: 0;
+}
+.card-drag-overlay {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  will-change: top;
+}
+.card-drag-overlay .project-card {
+  border-color: var(--line-2);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--fg) 16%, transparent), 0 2px 6px color-mix(in srgb, var(--fg) 8%, transparent);
+  opacity: 0.96;
+  transform: scale(1.01);
+}
+
 .project-card {
   display: flex;
   flex-direction: column;
   gap: 8px;
   border-left-width: 3px;
   padding-left: calc(var(--card-x) - 2px);
+  touch-action: pan-y;
 }
 .project-card:hover {
   border-color: var(--line-2);

@@ -12,13 +12,20 @@ import { useProjectActions } from './use-project-actions.js';
 export const ProjectCard: React.FC<{
   project: ProjectView;
   openModal: (kind: ProjectModalKind, p: ProjectView) => void;
-}> = ({ project, openModal }) => {
+  onPointerDown?: (e: React.PointerEvent<HTMLElement>) => void;
+  isOverlay?: boolean;
+}> = ({ project, openModal, onPointerDown, isOverlay }) => {
   const { navigate, snapshot, hostConversationId } = useDashboard();
   const actions = useProjectActions();
   const manual = snapshot.settings.developer.manualTimeline;
 
   return (
-    <article className={`card project-card zone-${project.zone}`}>
+    <article
+      className={`card project-card zone-${project.zone}${isOverlay ? ' is-dragging' : ''}`}
+      data-card-id={isOverlay ? undefined : project.id}
+      data-card-zone={isOverlay ? undefined : project.zone}
+      onPointerDown={isOverlay ? undefined : onPointerDown}
+    >
       <header className="card-head project-card-head">
         <div className="card-head-main">
           <button className="card-title" onClick={() => navigate({ name: 'project', projectId: project.id })}>
