@@ -20,6 +20,7 @@ New-Item -ItemType Directory -Force -Path (Join-Path $TargetDir "apps-script") |
 Copy-Item -Force (Join-Path $RepoRoot "plugin.json") $TargetDir
 Copy-Item -Force (Join-Path $RepoRoot "mcp_config.json") $TargetDir
 Copy-Item -Force (Join-Path $RepoRoot "README.md") $TargetDir
+Copy-Item -Force (Join-Path $RepoRoot "README.zh-CN.md") $TargetDir
 Copy-Item -Force (Join-Path $RepoRoot "LICENSE") $TargetDir
 Copy-Item -Force (Join-Path $RepoRoot "dist\server.mjs") (Join-Path $TargetDir "dist")
 Copy-Item -Force (Join-Path $RepoRoot "dist\index.html") (Join-Path $TargetDir "dist")

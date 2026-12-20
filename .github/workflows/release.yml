@@ -112,7 +112,7 @@ jobs:
 
           STAGE="release-stage/trailboard"
           mkdir -p "${STAGE}/dist" "${STAGE}/sidecars/board" "${STAGE}/assets" "${STAGE}/skills/trailboard/references" "${STAGE}/apps-script" release-out
-          cp plugin.json mcp_config.json README.md LICENSE "${STAGE}/"
+          cp plugin.json mcp_config.json README.md README.zh-CN.md LICENSE "${STAGE}/"
           [ -f CHANGELOG.md ] && cp CHANGELOG.md "${STAGE}/"
           cp dist/server.mjs dist/index.html "${STAGE}/dist/"
           cp sidecars/board/sidecar.json sidecars/board/main.mjs "${STAGE}/sidecars/board/"

@@ -1,89 +1,130 @@
 # Trailboard
 
-> Lightweight Agent-driven, human-browsable project trail board for **Google Antigravity** — recall where every side project or collaboration left off in seconds, without turning your board into a noisy commit log.
->
-> 面向 Google Antigravity 侧边栏的**轻量 Agent 驱动、人类浏览的项目路标板**——帮你在多项目并行时一眼记住推进到哪、一键跳回对话上下文，并支持按项目邀请朋友协作（模块化架构详见 [`ARCHITECTURE.md`](./ARCHITECTURE.md)）。
+**English** | [简体中文](./README.zh-CN.md)
 
-## Features / 核心能力
-
-1. **Personal Zones & Sticky Sidebar / 个人分区与双向吸附侧边栏**
-   - Monochrome single-column sidebar following host light/dark theme, with 3 personal zones (**正在跟进** / **搁置中** / **归档区**, all expanded by default with top/bottom sticky docking) plus a 30-day **垃圾箱** (never deletes `.md` files on disk). No artificial progress bars or limits.
-   - Each card stays ultra-scannable: project title + right-aligned `项目介绍.md` (opens in Antigravity's native document viewer), bound conversation tracker, and a sparse milestone timeline.
-2. **Markdown Docs as Source of Truth / 当前态文档即事实源**
-   - Project detail page scans all `.md` files in the project's docs folder (`项目介绍.md`, `spec.md`, `issue_*.md`, etc., auto-grouped by subfolder and `issue_*`) and supports clickable remote repository links (`repoUrl`).
-   - New ideas live in your board directory (`~/ProjectBoard/<project>`), and can be relocated into a code repo (`<repo>/docs`) with one click once work starts.
-3. **Lightweight Agent-Driven Timeline / 轻量克制的推进路标**
-   - Designed for **human recall**, not per-commit noise: Agents do not spam the timeline on every small tweak.
-   - Click the **「总结进展」** button in the board toolbar (or ask your Agent) whenever you finish a meaningful phase to summarize where things stand and record a milestone via `log_progress` (auto-tagged `<machine-or-nickname>·<agent>`). Manual editing stays off by default under Settings → Developer Options.
-4. **Live Conversation Tracker & Jump (Sidecar) / 宿主对话跟踪与一键跳转**
-   - Runs as a native Antigravity Sidecar alongside the MCP server: bind the current left-hand conversation from any card's `...` menu, see live status (**进行中** / **未读** / idle), and click to jump straight back to that conversation.
-5. **Per-Project Invite Sharing / 按项目邀请码共享**
-   - Powered by a free, self-hosted **Google Apps Script** backend (Google Sheets + Google Drive, see [`apps-script/DEPLOY_GUIDE.md`](./apps-script/DEPLOY_GUIDE.md)).
-   - Only the owner deploys once; friends just paste a `FQP1:` invite code to join that single project.
-   - Bidirectional `.md` sync with conflict preservation (`.conflict.md` for Agent-assisted merge). Collaborators cannot rename, delete, rotate invite codes, or re-share the project.
-6. **Toggleable Experimental Modules / 可开关实验性模块**
-   - **对话监控** & **共享额度日历** (both off by default, marked experimental): toggle anytime in Settings; disabling a module hides both its UI tab and MCP tools.
+> A lightweight, Agent-driven, human-browsable project trail board for **Google Antigravity** — recall where every parallel side project or collaboration left off in seconds, without turning your board into a heavy tracker or noisy commit log.
 
 ---
 
-## Install / 安装（适合朋友直接安装）
+## Why Trailboard
 
-Pre-built bundles are included in `dist/`. Only **Node.js 20+** is required — **no `npm install` needed**.
+AI makes starting new projects effortless, so developers routinely juggle several ideas and collaborations at once. The real bottleneck is no longer writing code—it is **human working memory** when returning to a project days or weeks later.
 
-### Option A: Antigravity CLI (Recommended)
+Trailboard stays intentionally minimal:
+
+- **Not Jira / Linear**: No progress bars, no WIP limits, and no manual subtask lists to babysit.
+- **Not a second Git log**: Agents do not spam the timeline on every small tweak—only meaningful phase milestones and where work stopped.
+- **3-second human recall**: Every project card answers three questions at a glance—*What is this?* (`项目介绍.md`), *Where did we leave off in chat?* (live conversation tracker), and *What stage are we at?* (sparse milestone trail).
+
+---
+
+## Key Features
+
+- **Personal Zones, Sticky Docking & Vertical Drag-and-Drop**
+  - Monochrome single-column sidebar following Antigravity's native light/dark theme.
+  - Three personal zones—**正在跟进 (Active)**, **搁置中 (Parked)**, and **归档区 (Archived)**—expanded by default with bidirectional top/bottom sticky headers so every zone stays reachable on screen.
+  - Long-press any blank area on a card to reorder vertically (strict Y-axis lock) or drop directly onto another zone (including bottom-docked headers). Optional *Disable Card Text Selection* toggle in Settings for uninterrupted dragging.
+  - 30-day **Trash** for soft deletion—deleting a project never deletes `.md` files on disk.
+- **Current-State Markdown Docs as Source of Truth**
+  - Project intro (`项目介绍.md`), specs (`spec.md`), and issues (`issue_*.md`) live directly in your project's docs folder. Clicking any `.md` opens Antigravity's native document viewer—no custom renderer.
+  - New ideas default to `~/ProjectBoard/<project>` and can be relocated into a code repository (`<repo>/docs`) with one click, alongside a clickable remote repository URL.
+- **Live Host Conversation Tracking & 1-Click Jump (Sidecar)**
+  - Runs as a native Antigravity Sidecar alongside the MCP server.
+  - Bind the active left-hand conversation from any card's `⋯` menu, see live status (**进行中 / Running**, **未读 / Unread**, or quiet idle), and click to switch straight back to that conversation.
+- **Lightweight Agent-Driven Timeline**
+  - Agents stay quiet during routine coding. Click **「总结进展」** in the top bar (or ask your Agent explicitly) at the end of a phase to summarize progress and append a milestone via `log_progress` (auto-tagged `<nickname-or-machine>·<agent>`).
+  - Manual timeline editing is off by default and available under *Settings → Developer Options*.
+- **Per-Project Invite Sharing**
+  - Self-hosted on free **Google Apps Script** (Google Sheets + Google Drive). Only the project owner deploys once; collaborators join a single project with an isolated `FQP1:` invite code.
+  - Bidirectional `.md` sync with conflict preservation (`*.conflict.md` for Agent-assisted merge). Personal zones and sort order stay private per user; collaborators cannot rename, delete, rotate invites, or re-share.
+- **Toggleable Experimental Modules & In-App Updates**
+  - Optional **Conversations Monitor** and **Shared Quota Calendar** modules (both off by default, experimental); disabling a module dynamically hides both its UI tab and MCP tools.
+  - Built-in GitHub Releases updater with aggregated multi-version release notes and SHA-256 verification.
+
+---
+
+## Installation
+
+Pre-built bundles (`dist/` and `sidecars/board/main.mjs`) are included. Only **Node.js 20+** is required—**no `npm install` needed** for end users.
+
+### Option 1: Antigravity CLI (Recommended)
+
 ```bash
 agy plugin install https://github.com/Consyllus/trailboard
 ```
 
-### Option B: Manual Install (Windows PowerShell)
+> **Windows tip**: If `agy plugin install` hits a transient `.git` rename lock (`Access is denied`), download the clean `trailboard-vX.Y.Z.zip` from [GitHub Releases](https://github.com/Consyllus/trailboard/releases) and extract it to `%USERPROFILE%\.gemini\config\plugins\trailboard`, or run the manual install script below.
+
+### Option 2: Manual Install Script
+
+**Windows (PowerShell):**
+
 ```powershell
 git clone https://github.com/Consyllus/trailboard.git
 cd trailboard
 .\scripts\install-plugin.ps1
 ```
 
-### Option B: Manual Install (macOS / Linux)
+**macOS / Linux:**
+
 ```bash
 git clone https://github.com/Consyllus/trailboard.git
 cd trailboard
 bash ./scripts/install-plugin.sh
 ```
 
-After installation, open **Trailboard** from the Antigravity side pane (`+`) or say `打开 Trailboard 项目看板` in chat.
+---
 
-> **Joining a friend's project?** You do **not** need to set up Google Apps Script. Just open Trailboard → click **加入** → paste the `FQP1:` invite code your friend sent you.
+## Quick Start
+
+1. Open **Trailboard** from Antigravity's side pane (`+` menu), or ask your Agent to open Trailboard.
+2. Click **+ 新建** to capture an idea (stored in `~/ProjectBoard/`) or attach an existing code repository.
+3. Click **`⋯` → 绑定当前对话** on a card to track and jump back to your current left-hand conversation.
+4. When wrapping up a milestone, click **总结进展** in the top-right bar to have the left-hand Agent record a clean trail entry.
+5. **Joining a friend's shared project?** You do **not** need to deploy Google Apps Script—open Trailboard, click **加入**, and paste the `FQP1:` invite code.
 
 ---
 
-## Sharing Backend Setup / 配置共享后端
+## Sharing Backend Setup
 
-Only the project owner needs to deploy [`apps-script/Code.gs`](./apps-script/Code.gs) once. Step-by-step instructions are in [`apps-script/DEPLOY_GUIDE.md`](./apps-script/DEPLOY_GUIDE.md) (also accessible directly inside Trailboard's Settings tab).
+Only the project owner needs to deploy [`apps-script/Code.gs`](./apps-script/Code.gs) once. Follow [`apps-script/DEPLOY_GUIDE.md`](./apps-script/DEPLOY_GUIDE.md) (also linked inside *Settings → Developer Options* with one-click code copy).
 
-## Standalone MCP Server / 作为独立 MCP Server 使用
+---
 
-`dist/server.mjs` is a standard stdio MCP server and can be added to other MCP clients (Claude Desktop, Cursor, etc.):
+## Standalone MCP Server
+
+`dist/server.mjs` is a standard stdio MCP server usable from other MCP-compatible clients (Claude Desktop, Cursor, etc.):
 
 ```json
 {
   "command": "node",
-  "args": ["/path/to/dist/server.mjs", "--data-dir=/path/to/data"]
+  "args": ["/path/to/trailboard/dist/server.mjs", "--data-dir=/path/to/data"]
 }
 ```
 
-## Development / 开发构建
+---
+
+## Development
+
+See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the modular core/module layout and dependency boundaries.
 
 ```bash
 npm install
 npm run typecheck
-npm run build
-.\scripts\install-plugin.ps1
+npm run build        # Builds UI, MCP server, Sidecar bundle, and Code.gs
+agy plugin validate --strict .
+.\scripts\install-plugin.ps1   # or: bash ./scripts/install-plugin.sh
 ```
 
-## License / 开源协议与商业双授权
+Routine development happens on the `dev` branch; merging `dev` into `main` triggers automated versioning, changelog generation, and clean Release ZIP packaging via `release-please`.
+
+---
+
+## License & Dual Licensing
 
 Copyright © 2026 [Consyllus](https://consyllus.com) & FalsenJing.
 
 Trailboard is dual-licensed:
 
-- **Open Source License ([GNU AGPL v3.0](./LICENSE))**: Free to use, modify, and redistribute under the terms of the GNU Affero General Public License v3.0. If you modify Trailboard and provide it to others (including over a network / as a hosted service), you must release your complete corresponding source code under AGPL-3.0.
-- **Commercial License / 商业授权**: If you wish to embed Trailboard in a closed-source commercial product, redistribute proprietary modifications, or deploy commercially without AGPL-3.0 copyleft obligations, please contact [Consyllus](https://consyllus.com) for a commercial license.
+- **Open Source License ([GNU AGPL v3.0](./LICENSE))**: Free to use, study, modify, and redistribute under the GNU Affero General Public License v3.0. If you modify Trailboard and make it available to others (including over a network or as a hosted service), you must release your complete corresponding source code under AGPL-3.0.
+- **Commercial License**: To embed Trailboard in a closed-source commercial product, distribute proprietary modifications, or deploy commercially without AGPL-3.0 copyleft obligations, please contact [Consyllus](https://consyllus.com).
