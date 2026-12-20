@@ -8,6 +8,7 @@
 .board-actions {
   display: flex;
   gap: 6px;
+  padding-top: 12px;
   margin-bottom: 8px;
 }
 .board-actions .btn {

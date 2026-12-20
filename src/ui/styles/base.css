@@ -164,7 +164,11 @@ textarea {
   flex: 1;
   overflow-y: auto;
   scrollbar-gutter: stable;
-  padding: 12px calc(var(--page-x) - var(--scrollbar-w)) 0 var(--page-x);
+  padding: 0 calc(var(--page-x) - var(--scrollbar-w)) 0 var(--page-x);
+}
+.main > :not(.board) {
+  padding-top: 12px;
+  padding-bottom: 24px;
 }
 .main::-webkit-scrollbar {
   width: var(--scrollbar-w);
