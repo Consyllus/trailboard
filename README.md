@@ -85,9 +85,16 @@ bash ./scripts/install-plugin.sh
 
 ---
 
-## Sharing Backend Setup
+## Self-Hosted Collaboration Backend (Zero-Cost & Privacy-First)
 
-Only the project owner needs to deploy [`apps-script/Code.gs`](./apps-script/Code.gs) once. Follow [`apps-script/DEPLOY_GUIDE.md`](./apps-script/DEPLOY_GUIDE.md) (also linked inside *Settings → Developer Options* with one-click code copy).
+Trailboard does not rely on any third-party cloud service or paid database. Cross-device and multi-person collaboration runs entirely on **your own Google account** via **Google Apps Script**:
+
+- **Your data stays yours**: Project metadata, timelines, and member presence live in your own **Google Sheet**; shared `.md` documents live in your own **Google Drive** folder.
+- **Deploy once, share per project**: Only the project owner deploys [`apps-script/Code.gs`](./apps-script/Code.gs) once (takes ~3 minutes, free tier). Each shared project gets its own isolated `FQP1:` invite code—friends only see the single project you shared, never the rest of your board.
+- **Zero setup for collaborators**: Friends joining your project do not need to deploy Apps Script or configure any backend—just paste the `FQP1:` invite code.
+- **Conflict-safe sync & clear permissions**: Bidirectional `.md` sync uses content fingerprints and preserves concurrent edits as `*.conflict.md` for Agent-assisted merging. Collaborators can edit docs and log timeline milestones, while renaming, deleting, rotating invite codes, and stopping sharing remain owner-only.
+
+See the step-by-step [`apps-script/DEPLOY_GUIDE.md`](./apps-script/DEPLOY_GUIDE.md) (also available inside *Settings → Developer Options* with one-click `Code.gs` copy and connection testing).
 
 ---
 

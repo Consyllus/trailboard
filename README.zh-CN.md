@@ -85,9 +85,16 @@ bash ./scripts/install-plugin.sh
 
 ---
 
-## 协作后端配置
+## 自部署协作后端（零成本 · 数据自主）
 
-仅项目所有者需要部署一次 [`apps-script/Code.gs`](./apps-script/Code.gs)，完整步骤见 [`apps-script/DEPLOY_GUIDE.md`](./apps-script/DEPLOY_GUIDE.md)（也可在「设置 → 开发者选项」中一键复制脚本并查看指南）。
+Trailboard 不依赖任何第三方云服务或付费数据库，跨端与多人协作完全运行在**你自己的 Google 账号**上（基于 **Google Apps Script**）：
+
+- **数据完全自主**：项目元数据、时间线与成员在线状态保存在你自己的 **Google Sheets**，共享的 `.md` 文档保存在你自己的 **Google Drive** 目录中。
+- **部署一次，按项目隔离分享**：仅项目所有者免费部署一次 [`apps-script/Code.gs`](./apps-script/Code.gs)（约 3 分钟）。每个分享出去的项目都会生成独立的 `FQP1:` 邀请码，朋友只能看到你分享的这一个项目，看不到你看板里的其他项目。
+- **协作者零配置**：受邀加入的朋友完全不需要部署 Apps Script 或配置任何后端，粘贴 `FQP1:` 邀请码即可直接协作。
+- **冲突安全同步与权限边界**：`.md` 文档双向同步基于内容指纹比对，多人同时修改时自动保留 `*.conflict.md` 副本交由 Agent 协助合并；协作者可共同编辑文档与记时间线，而改标题、删项目、重置邀请码和停止共享仅限所有者操作。
+
+完整部署步骤见 [`apps-script/DEPLOY_GUIDE.md`](./apps-script/DEPLOY_GUIDE.md)（也可在「设置 → 开发者选项」中一键复制 `Code.gs`、查看图文步骤并测试连通性）。
 
 ---
 
