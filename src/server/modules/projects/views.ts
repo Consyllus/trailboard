@@ -11,25 +11,18 @@ import {
 import type { RawConversation } from '../../core/ls-conversations.js';
 import { scanDocs } from './docs/scanner.js';
 
-const UNREAD_EPSILON_MS = 1000;
-const STATUS_RANK: Record<TrackedConversationStatus, number> = { running: 0, unread: 1, idle: 2 };
+const STATUS_RANK: Record<TrackedConversationStatus, number> = { running: 0, idle: 1 };
 
 function toTracked(id: string, meta: ConversationMeta | undefined, live: RawConversation | undefined): TrackedConversation {
   const title = live?.title || meta?.title || `对话 ${id.slice(0, 8)}`;
   if (!live) {
     return { id, title, status: 'idle', live: false };
   }
-  if (live.runState === 'RUN_STATE_RUNNING' || live.runState === 'RUN_STATE_CANCELLING') {
-    return { id, title, status: 'running', updateTime: live.updateTime || undefined, live: true };
-  }
-  const baseline = meta?.lastReadAt || meta?.boundAt;
-  const updMs = live.updateTime ? Date.parse(live.updateTime) : NaN;
-  const baseMs = baseline ? Date.parse(baseline) : NaN;
-  const unread = Number.isFinite(updMs) && Number.isFinite(baseMs) && updMs > baseMs + UNREAD_EPSILON_MS;
+  const running = live.runState === 'RUN_STATE_RUNNING' || live.runState === 'RUN_STATE_CANCELLING';
   return {
     id,
     title,
-    status: unread ? 'unread' : 'idle',
+    status: running ? 'running' : 'idle',
     updateTime: live.updateTime || undefined,
     live: true,
   };

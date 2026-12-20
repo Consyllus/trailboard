@@ -102,18 +102,8 @@ export const DashboardApp: React.FC = () => {
   );
 
   const openConversation = useCallback(
-    async (conversationId: string, projectId?: string, readAt?: string) => {
-      const jumped = await openConversationInHost(conversationId);
-      if (projectId) {
-        void makeToolCaller(appRef.current)('app_mark_conversation_read', {
-          projectId,
-          conversationId,
-          ...(readAt ? { readAt } : {}),
-        })
-          .then(() => refresh({ only: ['projects'] }))
-          .catch(() => undefined);
-      }
-      if (jumped) return;
+    async (conversationId: string) => {
+      if (await openConversationInHost(conversationId)) return;
       const link = `conversation://${conversationId}`;
       try {
         await navigator.clipboard.writeText(link);
@@ -122,7 +112,7 @@ export const DashboardApp: React.FC = () => {
         toast(`对话链接：${link}`);
       }
     },
-    [refresh, toast]
+    [toast]
   );
 
   const sendHostMessage = useCallback(

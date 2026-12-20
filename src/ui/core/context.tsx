@@ -13,7 +13,7 @@ export interface DashboardContextValue {
   toast: (msg: string) => void;
   openDoc: (uri: string, absPath: string) => Promise<void>;
   openExternal: (url: string) => Promise<void>;
-  openConversation: (conversationId: string, projectId?: string, readAt?: string) => Promise<void>;
+  openConversation: (conversationId: string) => Promise<void>;
   sendHostMessage: (text: string, successToast?: string) => Promise<boolean>;
   hostConversationId: string;
   resolveHostConversation: () => Promise<{ ok: boolean; conversationId: string; title: string }>;

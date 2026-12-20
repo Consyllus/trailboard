@@ -23264,7 +23264,6 @@ var ProjectsService = class {
         const prev = nextMeta[cid] || {};
         nextMeta[cid] = {
           title: meta?.title?.trim() || prev.title,
-          lastReadAt: meta?.lastReadAt || prev.lastReadAt || now,
           boundAt: prev.boundAt || now
         };
       } else {
@@ -23273,22 +23272,6 @@ var ProjectsService = class {
       }
       p.conversationIds = Array.from(set);
       p.conversationMeta = Object.keys(nextMeta).length ? nextMeta : void 0;
-      return { ...p };
-    });
-  }
-  markConversationRead(id, conversationId, readAt) {
-    const cid = conversationId.trim();
-    return this.store.update((list) => {
-      const p = list.find((x) => x.id === id);
-      if (!p) throw new UserError(`\u627E\u4E0D\u5230\u9879\u76EE ${id}`);
-      if (!p.conversationIds.includes(cid)) return { ...p };
-      const nextMeta = { ...p.conversationMeta || {} };
-      const prev = nextMeta[cid] || {};
-      nextMeta[cid] = {
-        ...prev,
-        lastReadAt: readAt || (/* @__PURE__ */ new Date()).toISOString()
-      };
-      p.conversationMeta = nextMeta;
       return { ...p };
     });
   }
@@ -23958,24 +23941,17 @@ var ProjectStore = class {
 };
 
 // src/server/modules/projects/views.ts
-var UNREAD_EPSILON_MS = 1e3;
-var STATUS_RANK = { running: 0, unread: 1, idle: 2 };
+var STATUS_RANK = { running: 0, idle: 1 };
 function toTracked(id, meta, live) {
   const title = live?.title || meta?.title || `\u5BF9\u8BDD ${id.slice(0, 8)}`;
   if (!live) {
     return { id, title, status: "idle", live: false };
   }
-  if (live.runState === "RUN_STATE_RUNNING" || live.runState === "RUN_STATE_CANCELLING") {
-    return { id, title, status: "running", updateTime: live.updateTime || void 0, live: true };
-  }
-  const baseline = meta?.lastReadAt || meta?.boundAt;
-  const updMs = live.updateTime ? Date.parse(live.updateTime) : NaN;
-  const baseMs = baseline ? Date.parse(baseline) : NaN;
-  const unread = Number.isFinite(updMs) && Number.isFinite(baseMs) && updMs > baseMs + UNREAD_EPSILON_MS;
+  const running = live.runState === "RUN_STATE_RUNNING" || live.runState === "RUN_STATE_CANCELLING";
   return {
     id,
     title,
-    status: unread ? "unread" : "idle",
+    status: running ? "running" : "idle",
     updateTime: live.updateTime || void 0,
     live: true
   };
@@ -24169,7 +24145,7 @@ function registerProjectTools({ tools, service, view }) {
   tools.register({
     name: "bind_conversation",
     title: "\u7ED1\u5B9A\u5BF9\u8BDD\u5230\u9879\u76EE",
-    description: "\u628A Antigravity \u5BF9\u8BDD\u7ED1\u5B9A\u5230\u9879\u76EE\uFF08\u6216\u89E3\u7ED1\uFF09\uFF0C\u770B\u677F\u4F1A\u5C55\u793A\u5BF9\u8BDD\u8DDF\u8E2A\u533A\uFF08\u8FDB\u884C\u4E2D / \u672A\u8BFB / \u65E0\u72B6\u6001\uFF09\u5E76\u652F\u6301\u4E00\u952E\u8DF3\u8F6C\u3002",
+    description: "\u628A Antigravity \u5BF9\u8BDD\u7ED1\u5B9A\u5230\u9879\u76EE\uFF08\u6216\u89E3\u7ED1\uFF09\uFF0C\u770B\u677F\u4F1A\u5C55\u793A\u5BF9\u8BDD\u8DDF\u8E2A\u533A\uFF08\u8FD0\u884C\u4E2D\u663E\u793A\u7EFF\u8272\u547C\u5438\u70B9\uFF09\u5E76\u652F\u6301\u4E00\u952E\u8DF3\u8F6C\u3002",
     input: {
       projectId: external_exports.string().min(1),
       conversationId: external_exports.string().min(1),
@@ -24181,33 +24157,13 @@ function registerProjectTools({ tools, service, view }) {
       let meta;
       if (act === "bind") {
         const live = await getConversationById(conversationId);
-        meta = {
-          title: title?.trim() || live?.title,
-          lastReadAt: live?.updateTime || (/* @__PURE__ */ new Date()).toISOString()
-        };
+        meta = { title: title?.trim() || live?.title };
       }
       const p = service.bindConversation(projectId, conversationId, act, meta);
       return ok(`${act === "unbind" ? "\u5DF2\u89E3\u7ED1" : "\u5DF2\u7ED1\u5B9A"}\u5BF9\u8BDD ${conversationId} \u2194 \u300C${p.title}\u300D`, {
         ok: true,
         project: await view(p)
       });
-    }
-  });
-  tools.register({
-    name: "app_mark_conversation_read",
-    title: "\u6807\u8BB0\u5BF9\u8BDD\u5DF2\u8BFB",
-    description: "\u754C\u9762\u70B9\u51FB\u7ED1\u5B9A\u5BF9\u8BDD\u65F6\u6E05\u9664\u672A\u8BFB\u72B6\u6001",
-    appOnly: true,
-    input: {
-      projectId: external_exports.string().min(1),
-      conversationId: external_exports.string().min(1),
-      readAt: external_exports.string().optional()
-    },
-    handler: async ({ projectId, conversationId, readAt }) => {
-      const live = await getConversationById(conversationId);
-      const ts = [readAt, live?.updateTime, (/* @__PURE__ */ new Date()).toISOString()].filter((v) => Boolean(v && Number.isFinite(Date.parse(v)))).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
-      service.markConversationRead(projectId, conversationId, ts);
-      return ok("ok", { ok: true });
     }
   });
 }

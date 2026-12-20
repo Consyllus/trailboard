@@ -64,13 +64,11 @@ export interface ProjectShare {
   revoked?: boolean;
 }
 
-export type TrackedConversationStatus = 'running' | 'unread' | 'idle';
+export type TrackedConversationStatus = 'running' | 'idle';
 
 export interface ConversationMeta {
   /** 绑定或最近一次拉取到的对话标题 */
   title?: string;
-  /** 上次在看板中已读/点击/绑定时的对话 updateTime，用于判定未读 */
-  lastReadAt?: string;
   /** 绑定时间 */
   boundAt?: string;
 }

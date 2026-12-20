@@ -1,33 +1,22 @@
 import React from 'react';
-import type { ProjectView, TrackedConversation, TrackedConversationStatus } from '../../../shared/projects.js';
+import type { ProjectView, TrackedConversation } from '../../../shared/projects.js';
 import { useDashboard } from '../../core/context.js';
-
-const STATUS_LABEL: Partial<Record<TrackedConversationStatus, string>> = {
-  running: '进行中',
-  unread: '未读',
-};
 
 const TrackRow: React.FC<{
   item: TrackedConversation;
-  projectId: string;
   onUnbind: (conversationId: string) => void;
-}> = ({ item, projectId, onUnbind }) => {
+}> = ({ item, onUnbind }) => {
   const { openConversation } = useDashboard();
-  const statusLabel = STATUS_LABEL[item.status];
+  const running = item.status === 'running';
   return (
     <div className={`conv-track-row status-${item.status}`}>
       <button
         className="conv-track-link"
-        title={`${item.title}\n点击跳转到左侧宿主对话`}
-        onClick={() => void openConversation(item.id, projectId, item.updateTime)}
+        title={`${item.title}${running ? '（进行中）' : ''}\n点击跳转到左侧宿主对话`}
+        onClick={() => void openConversation(item.id)}
       >
-        {item.status === 'running' ? (
-          <span className="pulse" />
-        ) : (
-          <span className={`conv-dot ${item.status}`} />
-        )}
+        {running ? <span className="pulse" /> : <span className="conv-dot idle" />}
         <span className="conv-track-title">{item.title}</span>
-        {statusLabel && <span className={`conv-status ${item.status}`}>{statusLabel}</span>}
       </button>
       <button
         className="conv-track-unbind"
@@ -54,7 +43,7 @@ export const ConversationTrack: React.FC<{
   return (
     <div className="conv-track" aria-label="对话跟踪">
       {items.map((item) => (
-        <TrackRow key={item.id} item={item} projectId={project.id} onUnbind={onUnbind} />
+        <TrackRow key={item.id} item={item} onUnbind={onUnbind} />
       ))}
     </div>
   );

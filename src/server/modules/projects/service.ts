@@ -271,7 +271,7 @@ export class ProjectsService {
     id: string,
     conversationId: string,
     action: 'bind' | 'unbind',
-    meta?: { title?: string; lastReadAt?: string }
+    meta?: { title?: string }
   ): ProjectItem {
     const cid = conversationId.trim();
     if (!cid) throw new UserError('对话 ID 不能为空');
@@ -286,7 +286,6 @@ export class ProjectsService {
         const prev = nextMeta[cid] || {};
         nextMeta[cid] = {
           title: meta?.title?.trim() || prev.title,
-          lastReadAt: meta?.lastReadAt || prev.lastReadAt || now,
           boundAt: prev.boundAt || now,
         };
       } else {
@@ -295,23 +294,6 @@ export class ProjectsService {
       }
       p.conversationIds = Array.from(set);
       p.conversationMeta = Object.keys(nextMeta).length ? nextMeta : undefined;
-      return { ...p };
-    });
-  }
-
-  markConversationRead(id: string, conversationId: string, readAt?: string): ProjectItem {
-    const cid = conversationId.trim();
-    return this.store.update((list) => {
-      const p = list.find((x) => x.id === id);
-      if (!p) throw new UserError(`找不到项目 ${id}`);
-      if (!p.conversationIds.includes(cid)) return { ...p };
-      const nextMeta = { ...(p.conversationMeta || {}) };
-      const prev = nextMeta[cid] || {};
-      nextMeta[cid] = {
-        ...prev,
-        lastReadAt: readAt || new Date().toISOString(),
-      };
-      p.conversationMeta = nextMeta;
       return { ...p };
     });
   }

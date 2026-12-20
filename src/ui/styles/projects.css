@@ -289,32 +289,9 @@
   border-radius: 50%;
   flex-shrink: 0;
 }
-.conv-dot.unread {
-  background: var(--fg);
-}
 .conv-dot.idle {
   border: 1.5px solid var(--fg-3);
   background: transparent;
-}
-.conv-status {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  height: 17px;
-  font-size: 10.5px;
-  line-height: 1;
-  padding: 0 6px;
-  border-radius: 999px;
-}
-.conv-status.running {
-  color: var(--ok);
-  border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent);
-}
-.conv-status.unread {
-  color: var(--fg);
-  background: var(--bg-3);
-  font-weight: 600;
 }
 .conv-track-unbind {
   grid-column: 2;
