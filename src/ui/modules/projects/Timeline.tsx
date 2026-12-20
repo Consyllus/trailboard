@@ -104,6 +104,7 @@ export const CardTimeline: React.FC<{ project: ProjectView; onManualAdd?: (text:
   if (!entries.length && !onManualAdd) return <div className="muted small tl-empty">还没有时间线记录</div>;
 
   if (!expanded) {
+    const canExpand = entries.length > COMPACT_COUNT || Boolean(onManualAdd);
     return (
       <div className="tl">
         <ul className="tl-list">
@@ -111,7 +112,7 @@ export const CardTimeline: React.FC<{ project: ProjectView; onManualAdd?: (text:
             <EntryLine key={e.id} entry={e} project={project} showDate />
           ))}
         </ul>
-        {entries.length > 0 && (
+        {canExpand && (
           <button className="link-btn muted small" onClick={() => setExpanded(true)}>
             展开 · 近 {EXPANDED_DAYS} 天 ▾
           </button>

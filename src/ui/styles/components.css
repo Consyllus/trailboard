@@ -7,9 +7,10 @@
   padding: 4px 10px;
   border: 1px solid var(--line-2);
   border-radius: var(--radius);
-  background: transparent;
+  background: var(--surface);
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.03);
 }
 .btn:hover:not(:disabled) {
   background: var(--bg-3);
@@ -54,8 +55,10 @@
 .card {
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--surface);
   padding: 10px var(--card-x);
+  box-shadow: var(--card-shadow);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 .card-head {
   display: flex;

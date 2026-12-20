@@ -50,6 +50,7 @@
 }
 .zone-sticky.has-sep {
   border-top: 1px solid var(--line);
+  box-shadow: var(--dock-shadow);
 }
 .zone-anchor {
   height: 0;
@@ -66,14 +67,30 @@
 .zone-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 4px 0 12px;
+  gap: 12px;
+  padding: 6px 0 14px;
 }
 
 .project-card {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  border-left-width: 3px;
+  padding-left: calc(var(--card-x) - 2px);
+}
+.project-card:hover {
+  border-color: var(--line-2);
+  box-shadow: var(--card-shadow-hover);
+}
+.project-card.zone-active {
+  border-left-color: color-mix(in srgb, var(--fg) 72%, var(--bg));
+}
+.project-card.zone-parked {
+  border-left-color: color-mix(in srgb, var(--fg) 32%, var(--bg));
+}
+.project-card.zone-archived {
+  border-left-color: var(--line);
+  opacity: 0.8;
 }
 .project-card-head {
   display: grid;
@@ -96,15 +113,13 @@
   grid-column: 3;
   justify-self: end;
 }
-.project-card.zone-archived {
-  opacity: 0.72;
-}
 .card-title {
   border: none;
   background: none;
   padding: 0;
-  font-weight: 650;
-  font-size: 13.5px;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.01em;
   cursor: pointer;
   text-align: left;
   overflow: hidden;
@@ -218,7 +233,7 @@
   background: var(--fg);
 }
 .conv-dot.idle {
-  border: 1px solid var(--fg-3);
+  border: 1.5px solid var(--fg-3);
   background: transparent;
 }
 .conv-status {
@@ -382,8 +397,8 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  border: 1px solid var(--fg-3);
-  background: var(--bg);
+  border: 1.5px solid var(--fg-3);
+  background: var(--surface);
 }
 .tl-date {
   flex-shrink: 0;
