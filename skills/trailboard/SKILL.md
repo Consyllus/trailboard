@@ -3,12 +3,11 @@ name: trailboard
 description: >-
   Operate Trailboard (项目协作看板) MCP tools and side pane. Activate ONLY when
   the user explicitly asks to open Trailboard / the project board, check where a
-  project left off, summarize and log a milestone to the timeline,
-  register/update/move/delete/restore a project, bind a conversation,
-  share/join/sync a shared project, or use enabled conversations/calendar tools.
-  Do NOT activate during routine coding, bug fixing, refactoring, UI tweaks, or
-  normal commits unless the user explicitly mentions Trailboard or asks to
-  record progress.
+  project left off, summarize and log a milestone to the timeline, manage or
+  share board projects, or use enabled conversations/calendar tools. Do NOT
+  activate during routine coding, bug fixing, refactoring, UI tweaks, or normal
+  commits unless the user explicitly mentions Trailboard or asks to record
+  progress.
 ---
 
 # Trailboard · 工具使用手册
