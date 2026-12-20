@@ -71,11 +71,27 @@ export function useProjectActions() {
     [patchSnapshot, run]
   );
 
+  const toggleCollapsed = useCallback(
+    async (p: ProjectView) => {
+      const next = !p.collapsed;
+      patchSnapshot((snap) => ({
+        ...snap,
+        projects: {
+          ...snap.projects,
+          items: snap.projects.items.map((item) => (item.id === p.id ? { ...item, collapsed: next || undefined } : item)),
+        },
+      }));
+      return run('update_project', { projectId: p.id, collapsed: next });
+    },
+    [patchSnapshot, run]
+  );
+
   return {
     create: (args: { title: string; intro?: string; rootDir?: string; docsDir?: string; repoUrl?: string }) =>
       run('register_project', args, '已创建项目'),
     rename: (p: ProjectView, title: string) => run('update_project', { projectId: p.id, title }, '已改名'),
     move: (p: ProjectView, zone: ProjectZone) => run('update_project', { projectId: p.id, zone }),
+    toggleCollapsed,
     reorder,
     relocate: (p: ProjectView, args: { docsDir?: string; moveDocs?: boolean; repoUrl?: string }) =>
       run('update_project', { projectId: p.id, ...args }, '已保存项目路径与仓库'),

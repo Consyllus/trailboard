@@ -89,6 +89,7 @@ export function registerProjectTools({ tools, service, view }: ProjectToolDeps):
       projectId: z.string().min(1),
       title: z.string().optional(),
       zone: zoneEnum.optional(),
+      collapsed: z.boolean().optional().describe('是否在本机看板收起该卡片（仅显示标题行）'),
       docsDir: z.string().optional().describe('新的文档目录（例如项目正式开工后指向代码仓库的 docs）'),
       moveDocs: z.boolean().optional().describe('改文档目录时，是否把原目录中的 md 一起搬过去'),
       rootDir: z.string().optional(),

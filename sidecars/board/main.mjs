@@ -21457,7 +21457,7 @@ var EMPTY_COMPLETION_RESULT = {
 import { Response, SidecarApp } from "sidecar_sdk";
 
 // src/shared/version.ts
-var APP_VERSION = "1.1.1";
+var APP_VERSION = "1.2.0";
 var GITHUB_REPO = "Consyllus/trailboard";
 
 // src/server/core/env.ts
@@ -22916,6 +22916,7 @@ var ZONE_LABELS = {
   archived: "\u5F52\u6863\u533A"
 };
 var DEFAULT_MAIN_DOC = "\u9879\u76EE\u4ECB\u7ECD.md";
+var TIMELINE_MAX_CHARS = 50;
 var TRASH_RETENTION_DAYS = 30;
 var INVITE_PREFIX = "FQP1:";
 
@@ -23178,6 +23179,10 @@ var ProjectsService = class {
       const p = list.find((x) => x.id === id);
       if (renamed) p.title = patch.title.trim();
       if (patch.zone) p.zone = patch.zone;
+      if (patch.collapsed !== void 0) {
+        if (patch.collapsed) p.collapsed = true;
+        else delete p.collapsed;
+      }
       if (patch.rootDir !== void 0) p.rootDir = patch.rootDir ? path10.resolve(patch.rootDir) : void 0;
       if (patch.repoUrl !== void 0) p.repoUrl = patch.repoUrl.trim() || void 0;
       if (patch.mainDoc) p.mainDoc = toPosix(patch.mainDoc);
@@ -23214,8 +23219,7 @@ var ProjectsService = class {
   // ---------- 时间线 ----------
   async logProgress(ref, input) {
     const target = this.resolve(ref);
-    const text = input.text.trim();
-    if (!text) throw new UserError("\u65F6\u95F4\u7EBF\u5185\u5BB9\u4E0D\u80FD\u4E3A\u7A7A");
+    const text = assertTimelineText(input.text);
     const source = input.source || "agent";
     const entry = {
       id: makeId("tl"),
@@ -23237,16 +23241,17 @@ var ProjectsService = class {
     return { project: this.require(project.id), entry };
   }
   async editTimeline(id, entryId, patch) {
+    const validatedText = !patch.delete && patch.text !== void 0 ? assertTimelineText(patch.text) : void 0;
     const project = this.store.update((list) => {
       const p = list.find((x) => x.id === id);
       if (!p) throw new UserError(`\u627E\u4E0D\u5230\u9879\u76EE ${id}`);
       const idx = p.timeline.findIndex((e) => e.id === entryId);
       if (idx === -1) throw new UserError(`\u627E\u4E0D\u5230\u65F6\u95F4\u7EBF\u6761\u76EE ${entryId}`);
       if (patch.delete) p.timeline.splice(idx, 1);
-      else if (patch.text !== void 0) p.timeline[idx] = { ...p.timeline[idx], text: patch.text.trim() };
+      else if (validatedText !== void 0) p.timeline[idx] = { ...p.timeline[idx], text: validatedText };
       return { ...p };
     });
-    if (project.share) await this.hooks?.onTimelineEdited(project, entryId, patch);
+    if (project.share) await this.hooks?.onTimelineEdited(project, entryId, { ...patch, ...validatedText !== void 0 ? { text: validatedText } : {} });
     return project;
   }
   // ---------- 对话绑定 ----------
@@ -23333,6 +23338,15 @@ var ProjectsService = class {
     this.store.update((list) => list.unshift(project));
   }
 };
+function assertTimelineText(raw) {
+  const text = raw.replace(/\s+/g, " ").trim();
+  if (!text) throw new UserError("\u65F6\u95F4\u7EBF\u5185\u5BB9\u4E0D\u80FD\u4E3A\u7A7A");
+  const len = Array.from(text).length;
+  if (len > TIMELINE_MAX_CHARS) {
+    throw new UserError(`\u65F6\u95F4\u7EBF\u5355\u6761\u6700\u591A ${TIMELINE_MAX_CHARS} \u5B57\uFF08\u5F53\u524D ${len} \u5B57\uFF09\uFF0C\u8BF7\u7CBE\u7B80\u4E3A\u4E00\u53E5\u8BDD\u8DEF\u6807\uFF0C\u7EC6\u8282\u8BF7\u5199\u5165\u9879\u76EE .md \u6587\u6863`);
+  }
+  return text;
+}
 function normalizeDocRefs(docsDir, docs) {
   if (!docs?.length) return void 0;
   return docs.map((d) => path10.isAbsolute(d) ? toPosix(path10.relative(docsDir, d)) : toPosix(d));
@@ -24091,6 +24105,7 @@ function registerProjectTools({ tools, service, view }) {
       projectId: external_exports.string().min(1),
       title: external_exports.string().optional(),
       zone: zoneEnum.optional(),
+      collapsed: external_exports.boolean().optional().describe("\u662F\u5426\u5728\u672C\u673A\u770B\u677F\u6536\u8D77\u8BE5\u5361\u7247\uFF08\u4EC5\u663E\u793A\u6807\u9898\u884C\uFF09"),
       docsDir: external_exports.string().optional().describe("\u65B0\u7684\u6587\u6863\u76EE\u5F55\uFF08\u4F8B\u5982\u9879\u76EE\u6B63\u5F0F\u5F00\u5DE5\u540E\u6307\u5411\u4EE3\u7801\u4ED3\u5E93\u7684 docs\uFF09"),
       moveDocs: external_exports.boolean().optional().describe("\u6539\u6587\u6863\u76EE\u5F55\u65F6\uFF0C\u662F\u5426\u628A\u539F\u76EE\u5F55\u4E2D\u7684 md \u4E00\u8D77\u642C\u8FC7\u53BB"),
       rootDir: external_exports.string().optional(),
@@ -24253,11 +24268,11 @@ function registerTimelineTools({ tools, service, settings, view }) {
   tools.register({
     name: "log_progress",
     title: "\u8BB0\u5F55\u9879\u76EE\u8FDB\u5C55",
-    description: "\u5728\u9879\u76EE\u65F6\u95F4\u7EBF\u4E0A\u8FFD\u52A0\u4E00\u6761\u8FDB\u5C55\uFF08\u4E00\u53E5\u8BDD\u8BF4\u6E05\u505A\u4E86\u4EC0\u4E48\uFF09\u3002\u5728\u9879\u76EE\u91CC\u5B8C\u6210\u4E00\u6BB5\u6709\u610F\u4E49\u7684\u5DE5\u4F5C\u540E\u8C03\u7528\uFF1A\u5148\u66F4\u65B0\u76F8\u5173 md \u6587\u6863\uFF08spec / issue \u7B49\uFF09\uFF0C\u518D\u7528 docs \u53C2\u6570\u5173\u8054\u8FD9\u4E9B\u6587\u6863\u3002",
+    description: `\u5728\u9879\u76EE\u65F6\u95F4\u7EBF\u4E0A\u8FFD\u52A0\u4E00\u6761\u8FDB\u5C55\uFF08\u786C\u6027\u4E0A\u9650 ${TIMELINE_MAX_CHARS} \u5B57\uFF0C\u5EFA\u8BAE 40 \u5B57\u4EE5\u5185\u4E00\u53E5\u8BDD\u8BF4\u6E05\u63A8\u8FDB\u8282\u70B9\u4E0E\u505C\u9A7B\u70B9\uFF0C\u7EC6\u8282\u5199\u5165\u9879\u76EE .md \u5E76\u7528 docs \u5173\u8054\uFF09\u3002`,
     input: {
       projectId: external_exports.string().optional().describe("\u9879\u76EE ID\uFF1B\u4E0D\u4F20\u65F6\u7528 path \u81EA\u52A8\u5339\u914D"),
       path: external_exports.string().optional().describe("\u5F53\u524D\u5DE5\u4F5C\u533A\u8DEF\u5F84"),
-      text: external_exports.string().min(1).describe("\u4E00\u53E5\u8BDD\u8FDB\u5C55\uFF0C\u4F8B\u5982\u300C\u4FEE\u590D\u767B\u5F55\u6001\u6821\u9A8C\u300D"),
+      text: external_exports.string().min(1).describe(`\u4E00\u53E5\u8BDD\u8FDB\u5C55\uFF08\u4E25\u683C\u4E0D\u8D85\u8FC7 ${TIMELINE_MAX_CHARS} \u5B57\uFF09\uFF0C\u4F8B\u5982\u300C\u5B8C\u6210 Sidecar \u5BF9\u8BDD\u8DF3\u8F6C\uFF0C\u5F85\u53D1 v1.2.0\u300D`),
       docs: external_exports.array(external_exports.string()).optional().describe("\u5173\u8054\u6587\u6863\uFF08\u76F8\u5BF9\u6587\u6863\u76EE\u5F55\u6216\u7EDD\u5BF9\u8DEF\u5F84\uFF09"),
       conversationId: external_exports.string().optional().describe("\u5F53\u524D\u5BF9\u8BDD ID")
     },

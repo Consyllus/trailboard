@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { BoundProjectRef } from '../../../shared/conversations.js';
 import {
   DEFAULT_MAIN_DOC,
+  TIMELINE_MAX_CHARS,
   TRASH_RETENTION_DAYS,
   type ProjectItem,
   type ProjectZone,
@@ -167,7 +168,7 @@ export class ProjectsService {
 
   async update(
     id: string,
-    patch: { title?: string; zone?: ProjectZone; docsDir?: string; rootDir?: string; repoUrl?: string; mainDoc?: string },
+    patch: { title?: string; zone?: ProjectZone; collapsed?: boolean; docsDir?: string; rootDir?: string; repoUrl?: string; mainDoc?: string },
     opts: { moveDocs?: boolean } = {}
   ): Promise<ProjectItem> {
     const cur = this.require(id);
@@ -185,6 +186,10 @@ export class ProjectsService {
       const p = list.find((x) => x.id === id)!;
       if (renamed) p.title = patch.title!.trim();
       if (patch.zone) p.zone = patch.zone;
+      if (patch.collapsed !== undefined) {
+        if (patch.collapsed) p.collapsed = true;
+        else delete p.collapsed;
+      }
       if (patch.rootDir !== undefined) p.rootDir = patch.rootDir ? path.resolve(patch.rootDir) : undefined;
       if (patch.repoUrl !== undefined) p.repoUrl = patch.repoUrl.trim() || undefined;
       if (patch.mainDoc) p.mainDoc = toPosix(patch.mainDoc);
@@ -228,8 +233,7 @@ export class ProjectsService {
     input: { text: string; docs?: string[]; conversationId?: string; source?: TimelineEntry['source'] }
   ): Promise<{ project: ProjectItem; entry: TimelineEntry }> {
     const target = this.resolve(ref);
-    const text = input.text.trim();
-    if (!text) throw new UserError('时间线内容不能为空');
+    const text = assertTimelineText(input.text);
     const source = input.source || 'agent';
     const entry: TimelineEntry = {
       id: makeId('tl'),
@@ -252,16 +256,17 @@ export class ProjectsService {
   }
 
   async editTimeline(id: string, entryId: string, patch: { text?: string; delete?: boolean }): Promise<ProjectItem> {
+    const validatedText = !patch.delete && patch.text !== undefined ? assertTimelineText(patch.text) : undefined;
     const project = this.store.update((list) => {
       const p = list.find((x) => x.id === id);
       if (!p) throw new UserError(`找不到项目 ${id}`);
       const idx = p.timeline.findIndex((e) => e.id === entryId);
       if (idx === -1) throw new UserError(`找不到时间线条目 ${entryId}`);
       if (patch.delete) p.timeline.splice(idx, 1);
-      else if (patch.text !== undefined) p.timeline[idx] = { ...p.timeline[idx], text: patch.text.trim() };
+      else if (validatedText !== undefined) p.timeline[idx] = { ...p.timeline[idx], text: validatedText };
       return { ...p };
     });
-    if (project.share) await this.hooks?.onTimelineEdited(project, entryId, patch);
+    if (project.share) await this.hooks?.onTimelineEdited(project, entryId, { ...patch, ...(validatedText !== undefined ? { text: validatedText } : {}) });
     return project;
   }
 
@@ -362,6 +367,17 @@ export class ProjectsService {
   insert(project: ProjectItem): void {
     this.store.update((list) => list.unshift(project));
   }
+}
+
+/** 校验单条时间线内容：去换行与多余空白，并执行硬性字数上限 */
+export function assertTimelineText(raw: string): string {
+  const text = raw.replace(/\s+/g, ' ').trim();
+  if (!text) throw new UserError('时间线内容不能为空');
+  const len = Array.from(text).length;
+  if (len > TIMELINE_MAX_CHARS) {
+    throw new UserError(`时间线单条最多 ${TIMELINE_MAX_CHARS} 字（当前 ${len} 字），请精简为一句话路标，细节请写入项目 .md 文档`);
+  }
+  return text;
 }
 
 /** 把绝对路径 / 反斜杠路径统一为相对文档目录的 posix 路径 */
