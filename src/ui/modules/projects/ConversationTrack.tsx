@@ -2,10 +2,9 @@ import React from 'react';
 import type { ProjectView, TrackedConversation, TrackedConversationStatus } from '../../../shared/projects.js';
 import { useDashboard } from '../../core/context.js';
 
-const STATUS_LABEL: Record<TrackedConversationStatus, string> = {
+const STATUS_LABEL: Partial<Record<TrackedConversationStatus, string>> = {
   running: '进行中',
   unread: '未读',
-  idle: '无状态',
 };
 
 const TrackRow: React.FC<{
@@ -14,6 +13,7 @@ const TrackRow: React.FC<{
   onUnbind: (conversationId: string) => void;
 }> = ({ item, projectId, onUnbind }) => {
   const { openConversation } = useDashboard();
+  const statusLabel = STATUS_LABEL[item.status];
   return (
     <div className={`conv-track-row status-${item.status}`}>
       <button
@@ -27,7 +27,7 @@ const TrackRow: React.FC<{
           <span className={`conv-dot ${item.status}`} />
         )}
         <span className="conv-track-title">{item.title}</span>
-        <span className={`conv-status ${item.status}`}>{STATUS_LABEL[item.status]}</span>
+        {statusLabel && <span className={`conv-status ${item.status}`}>{statusLabel}</span>}
       </button>
       <button
         className="conv-track-unbind"
