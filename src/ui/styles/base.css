@@ -1,7 +1,7 @@
 /* 基础：中性黑白，跟随宿主明暗主题（对齐 WCAG 2.1 AA 对比度标准） */
 :root {
   --bg: var(--color-background-primary, var(--background, #f6f5f2));
-  --surface: #ffffff;
+  --surface: var(--host-surface, color-mix(in srgb, var(--bg) 35%, #ffffff));
   --fg: var(--color-text-primary, var(--foreground, #141414));
   --fg-2: color-mix(in srgb, var(--fg) 76%, var(--bg));
   --fg-3: color-mix(in srgb, var(--fg) 62%, var(--bg));
@@ -9,9 +9,9 @@
   --bg-3: color-mix(in srgb, var(--fg) 9.5%, var(--surface));
   --line: color-mix(in srgb, var(--fg) 15%, var(--bg));
   --line-2: color-mix(in srgb, var(--fg) 26%, var(--bg));
-  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 1px rgba(0, 0, 0, 0.03);
-  --card-shadow-hover: 0 3px 10px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --dock-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
+  --card-shadow: 0 1px 2px color-mix(in srgb, var(--fg) 7%, transparent), 0 1px 1px color-mix(in srgb, var(--fg) 4%, transparent);
+  --card-shadow-hover: 0 3px 10px color-mix(in srgb, var(--fg) 10%, transparent), 0 1px 2px color-mix(in srgb, var(--fg) 5%, transparent);
+  --dock-shadow: 0 -2px 8px color-mix(in srgb, var(--fg) 6%, transparent);
   --ok: #1a7f37;
   --warn: #9a6700;
   --danger: #cf222e;
@@ -28,7 +28,7 @@
 
 [data-theme='dark'] {
   --bg: var(--color-background-primary, var(--background, #0d0d0d));
-  --surface: color-mix(in srgb, var(--fg) 5.5%, var(--bg));
+  --surface: var(--host-surface, color-mix(in srgb, var(--fg) 5.5%, var(--bg)));
   --fg: var(--color-text-primary, var(--foreground, #ededed));
   --fg-2: color-mix(in srgb, var(--fg) 78%, var(--bg));
   --fg-3: color-mix(in srgb, var(--fg) 62%, var(--bg));

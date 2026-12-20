@@ -43,30 +43,56 @@ export function applyTheme(theme?: string): void {
   document.documentElement.setAttribute('data-theme', theme);
 }
 
-/** Sidecar 模式下根据宿主注入的 CSS 变量或系统偏好同步明暗属性 */
+function parseCssRgb(raw: string): [number, number, number] | null {
+  const s = raw.trim();
+  const hexMatch = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (hexMatch) {
+    const hex = hexMatch[1].length === 3 ? hexMatch[1].split('').map((c) => c + c).join('') : hexMatch[1];
+    return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
+  }
+  const rgbMatch = s.match(/^rgba?\(\s*(\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)/i);
+  if (rgbMatch) {
+    return [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])];
+  }
+  return null;
+}
+
+function luminance([r, g, b]: [number, number, number]): number {
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+
+/**
+ * Sidecar 模式下同步宿主明暗主题，并动态匹配宿主卡片/输入框的同色系浅层底色；
+ * 若宿主未提供区分于画布的表面变量，则交由 CSS color-mix 自动基于宿主底色提亮（保留暖/冷色相）。
+ */
 export function syncSidecarTheme(): void {
   try {
-    const bg = getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
-    const m = bg.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-    if (m) {
-      const hex = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
-      const r = parseInt(hex.slice(0, 2), 16);
-      const g = parseInt(hex.slice(2, 4), 16);
-      const b = parseInt(hex.slice(4, 6), 16);
-      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      applyTheme(lum < 0.5 ? 'dark' : 'light');
-      return;
+    const style = getComputedStyle(document.documentElement);
+    const bgRaw = style.getPropertyValue('--background').trim();
+    const bgRgb = parseCssRgb(bgRaw);
+    const dark = bgRgb ? luminance(bgRgb) < 0.5 : Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+    applyTheme(dark ? 'dark' : 'light');
+
+    let picked = '';
+    if (bgRgb) {
+      const bgLum = luminance(bgRgb);
+      for (const token of ['--card', '--popover', '--input']) {
+        const val = style.getPropertyValue(token).trim();
+        const rgb = parseCssRgb(val);
+        if (!rgb) continue;
+        const lum = luminance(rgb);
+        const usableLight = !dark && lum > bgLum + 0.006 && lum < 0.996;
+        const usableDark = dark && lum > bgLum + 0.01 && lum < bgLum + 0.18;
+        if (usableLight || usableDark) {
+          picked = `rgb(${Math.round(rgb[0])}, ${Math.round(rgb[1])}, ${Math.round(rgb[2])})`;
+          break;
+        }
+      }
     }
-    const rgb = bg.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
-    if (rgb) {
-      const lum = (0.299 * Number(rgb[1]) + 0.587 * Number(rgb[2]) + 0.114 * Number(rgb[3])) / 255;
-      applyTheme(lum < 0.5 ? 'dark' : 'light');
-      return;
-    }
-    if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
-      applyTheme('dark');
+    if (picked) {
+      document.documentElement.style.setProperty('--host-surface', picked);
     } else {
-      applyTheme('light');
+      document.documentElement.style.removeProperty('--host-surface');
     }
   } catch {
     // ignore
