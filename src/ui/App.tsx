@@ -8,6 +8,7 @@ import {
   getHostConversationId,
   isSidecarMode,
   makeToolCaller,
+  observeSidecarTheme,
   openConversationInHost,
   openExternalLink,
   openFileInHost,
@@ -135,10 +136,14 @@ export const DashboardApp: React.FC = () => {
         syncSidecarTheme();
         setHostConversationId(getHostConversationId());
       };
+      const stopThemeObs = observeSidecarTheme(() => {
+        if (!disposed) syncSidecarTheme();
+      });
       window.addEventListener('focus', syncHost);
       document.addEventListener('visibilitychange', syncHost);
       return () => {
         disposed = true;
+        stopThemeObs();
         window.removeEventListener('focus', syncHost);
         document.removeEventListener('visibilitychange', syncHost);
       };

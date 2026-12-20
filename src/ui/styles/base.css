@@ -1,12 +1,12 @@
-/* 基础：中性黑白，跟随宿主明暗主题（对齐 WCAG 2.1 AA 对比度标准） */
+/* 基础：中性黑白，直接复用宿主主题与输入框/卡片底色（对齐 WCAG 2.1 AA 对比度） */
 :root {
   --bg: var(--color-background-primary, var(--background, #f6f5f2));
-  --surface: var(--host-surface, color-mix(in srgb, var(--bg) 35%, #ffffff));
+  --surface: var(--card, var(--popover, var(--color-background-secondary, color-mix(in srgb, var(--fg) 4%, var(--bg)))));
   --fg: var(--color-text-primary, var(--foreground, #141414));
   --fg-2: color-mix(in srgb, var(--fg) 76%, var(--bg));
   --fg-3: color-mix(in srgb, var(--fg) 62%, var(--bg));
-  --bg-2: color-mix(in srgb, var(--fg) 4.5%, var(--surface));
-  --bg-3: color-mix(in srgb, var(--fg) 9.5%, var(--surface));
+  --bg-2: color-mix(in srgb, var(--fg) 5%, var(--surface));
+  --bg-3: color-mix(in srgb, var(--fg) 10%, var(--surface));
   --line: color-mix(in srgb, var(--fg) 15%, var(--bg));
   --line-2: color-mix(in srgb, var(--fg) 26%, var(--bg));
   --card-shadow: 0 1px 2px color-mix(in srgb, var(--fg) 7%, transparent), 0 1px 1px color-mix(in srgb, var(--fg) 4%, transparent);
@@ -28,12 +28,12 @@
 
 [data-theme='dark'] {
   --bg: var(--color-background-primary, var(--background, #0d0d0d));
-  --surface: var(--host-surface, color-mix(in srgb, var(--fg) 5.5%, var(--bg)));
+  --surface: var(--card, var(--popover, var(--color-background-secondary, color-mix(in srgb, var(--fg) 5.5%, var(--bg)))));
   --fg: var(--color-text-primary, var(--foreground, #ededed));
   --fg-2: color-mix(in srgb, var(--fg) 78%, var(--bg));
   --fg-3: color-mix(in srgb, var(--fg) 62%, var(--bg));
-  --bg-2: color-mix(in srgb, var(--fg) 9%, var(--bg));
-  --bg-3: color-mix(in srgb, var(--fg) 15%, var(--bg));
+  --bg-2: color-mix(in srgb, var(--fg) 8%, var(--surface));
+  --bg-3: color-mix(in srgb, var(--fg) 14%, var(--surface));
   --line: color-mix(in srgb, var(--fg) 16%, var(--bg));
   --line-2: color-mix(in srgb, var(--fg) 28%, var(--bg));
   --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.36);

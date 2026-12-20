@@ -62,41 +62,36 @@ function luminance([r, g, b]: [number, number, number]): number {
 }
 
 /**
- * Sidecar 模式下同步宿主明暗主题，并动态匹配宿主卡片/输入框的同色系浅层底色；
- * 若宿主未提供区分于画布的表面变量，则交由 CSS color-mix 自动基于宿主底色提亮（保留暖/冷色相）。
+ * Sidecar 模式下基于实际渲染后的 body 背景色判定明暗主题（兼容 oklch/hsl/hex/rgb），
+ * 卡片背景直接复用宿主注入的 --card / --popover / --input 变量，不做人工提亮。
  */
 export function syncSidecarTheme(): void {
   try {
-    const style = getComputedStyle(document.documentElement);
-    const bgRaw = style.getPropertyValue('--background').trim();
-    const bgRgb = parseCssRgb(bgRaw);
-    const dark = bgRgb ? luminance(bgRgb) < 0.5 : Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+    const rootStyle = getComputedStyle(document.documentElement);
+    const bodyBg = getComputedStyle(document.body).backgroundColor;
+    const rgb = parseCssRgb(bodyBg) || parseCssRgb(rootStyle.getPropertyValue('--background'));
+    const dark = rgb ? luminance(rgb) < 0.5 : Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches);
     applyTheme(dark ? 'dark' : 'light');
-
-    let picked = '';
-    if (bgRgb) {
-      const bgLum = luminance(bgRgb);
-      for (const token of ['--card', '--popover', '--input']) {
-        const val = style.getPropertyValue(token).trim();
-        const rgb = parseCssRgb(val);
-        if (!rgb) continue;
-        const lum = luminance(rgb);
-        const usableLight = !dark && lum > bgLum + 0.006 && lum < 0.996;
-        const usableDark = dark && lum > bgLum + 0.01 && lum < bgLum + 0.18;
-        if (usableLight || usableDark) {
-          picked = `rgb(${Math.round(rgb[0])}, ${Math.round(rgb[1])}, ${Math.round(rgb[2])})`;
-          break;
-        }
-      }
-    }
-    if (picked) {
-      document.documentElement.style.setProperty('--host-surface', picked);
-    } else {
-      document.documentElement.style.removeProperty('--host-surface');
-    }
   } catch {
     // ignore
   }
+}
+
+/** 监听宿主主题变化（Sidecar 动态更新 style/class 或系统配色切换） */
+export function observeSidecarTheme(onChange: () => void): () => void {
+  const mo = new MutationObserver(() => onChange());
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+  const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+  const onMq = () => onChange();
+  mq?.addEventListener?.('change', onMq);
+  const t1 = window.setTimeout(onChange, 80);
+  const t2 = window.setTimeout(onChange, 400);
+  return () => {
+    mo.disconnect();
+    mq?.removeEventListener?.('change', onMq);
+    window.clearTimeout(t1);
+    window.clearTimeout(t2);
+  };
 }
 
 export function createHostApp(): App {
