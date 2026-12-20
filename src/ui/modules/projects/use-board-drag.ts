@@ -4,7 +4,8 @@ import { ZONE_ORDER, type ProjectView, type ProjectZone } from '../../../shared/
 
 const LONG_PRESS_MS = 220;
 const MOVE_CANCEL_PX = 6;
-const INTERACTIVE_SELECTOR = 'button, a, input, textarea, select, [role="button"], .menu, .menu-pop, .tl-text, .tl-doc, .tl-scroll';
+const BASE_INTERACTIVE_SELECTOR = 'button, a, input, textarea, select, [role="button"], .menu, .menu-pop, .tl-doc, .tl-scroll';
+const TEXT_SELECT_SELECTOR = `${BASE_INTERACTIVE_SELECTOR}, .tl-text`;
 
 export interface ActiveBoardDrag {
   project: ProjectView;
@@ -27,12 +28,13 @@ interface DropTarget {
 
 interface UseBoardDragOptions {
   boardRef: React.RefObject<HTMLDivElement | null>;
+  allowTextAreaDrag?: boolean;
   onDrop: (project: ProjectView, targetZone: ProjectZone, targetIndex: number, originZone: ProjectZone, originIndex: number) => void;
 }
 
-function isBlankCardArea(target: EventTarget | null): boolean {
+function isBlankCardArea(target: EventTarget | null, allowTextAreaDrag: boolean): boolean {
   if (!(target instanceof Element)) return false;
-  return !target.closest(INTERACTIVE_SELECTOR);
+  return !target.closest(allowTextAreaDrag ? BASE_INTERACTIVE_SELECTOR : TEXT_SELECT_SELECTOR);
 }
 
 function computeDropTarget(boardEl: HTMLElement, clientY: number, draggedId: string): DropTarget {
@@ -76,11 +78,13 @@ function computeDropTarget(boardEl: HTMLElement, clientY: number, draggedId: str
 /**
  * 卡片左键长按空白区域拖拽（严格锁定纵轴 X 不偏移），支持同区排序与跨区移入（含底边吸附分区）。
  */
-export function useBoardDrag({ boardRef, onDrop }: UseBoardDragOptions) {
+export function useBoardDrag({ boardRef, allowTextAreaDrag = false, onDrop }: UseBoardDragOptions) {
   const [drag, setDrag] = useState<ActiveBoardDrag | null>(null);
   const dragRef = useRef<ActiveBoardDrag | null>(null);
   const onDropRef = useRef(onDrop);
   onDropRef.current = onDrop;
+  const allowTextRef = useRef(allowTextAreaDrag);
+  allowTextRef.current = allowTextAreaDrag;
 
   const cleanupRef = useRef<(() => void) | null>(null);
 
@@ -94,7 +98,7 @@ export function useBoardDrag({ boardRef, onDrop }: UseBoardDragOptions) {
   const handleCardPointerDown = useCallback(
     (e: React.PointerEvent<HTMLElement>, project: ProjectView, originIndex: number) => {
       if (e.button !== 0) return;
-      if (!isBlankCardArea(e.target)) return;
+      if (!isBlankCardArea(e.target, allowTextRef.current)) return;
       const cardEl = e.currentTarget;
       const boardEl = boardRef.current;
       if (!boardEl) return;

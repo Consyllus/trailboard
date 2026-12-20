@@ -134,6 +134,16 @@ export const SettingsView: React.FC = () => {
       </section>
 
       <section className="card">
+        <div className="section-head">外观</div>
+        <Toggle
+          label="禁用卡片文字选中"
+          hint="开启后卡片内不可划选文字，只保留点击跳转与长按拖拽"
+          checked={Boolean(s.appearance?.disableCardSelection)}
+          onChange={(v) => save({ appearance: { disableCardSelection: v } }, v ? '已禁用卡片文字选中' : '已恢复卡片文字选中')}
+        />
+      </section>
+
+      <section className="card">
         <div className="section-head">功能模块</div>
         {(Object.keys(OPTIONAL_MODULE_LABELS) as OptionalModuleId[]).map((id) => (
           <Toggle

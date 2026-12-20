@@ -14,6 +14,10 @@ export interface HubSettings {
   /** 新想法默认存放的看板目录 */
   projectsRoot: string;
   modules: Record<OptionalModuleId, boolean>;
+  appearance: {
+    /** 禁用卡片内文字选中，只保留点击跳转与长按拖拽 */
+    disableCardSelection: boolean;
+  };
   developer: {
     /** 展开开发者选项（含协作后端、手动编辑时间线、刷新间隔） */
     enabled: boolean;

@@ -16,9 +16,6 @@
   padding: 3px 9px;
   font-size: 12px;
 }
-.board-summary-btn {
-  margin-left: auto;
-}
 
 .zone {
   display: flex;
@@ -122,6 +119,13 @@
 }
 .project-card .tl-text {
   cursor: text;
+}
+.board.no-card-select .project-card {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.board.no-card-select .project-card .tl-text {
+  cursor: grab;
 }
 .project-card .tl-scroll,
 .project-card .menu-pop,

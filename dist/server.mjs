@@ -21841,6 +21841,7 @@ var DEFAULT_SETTINGS = {
   memberColor: "#3b82f6",
   projectsRoot: path3.join(os2.homedir(), "ProjectBoard"),
   modules: { conversations: false, calendar: false },
+  appearance: { disableCardSelection: false },
   developer: { enabled: false, manualTimeline: false },
   backend: { url: "", secret: "" },
   calendar: { syncMode: "local", defaultTier: "exclusive", calendarName: "", calendarId: "" },
@@ -21861,6 +21862,7 @@ var SettingsStore = class {
       projectsRoot: saved.projectsRoot || DEFAULT_SETTINGS.projectsRoot,
       autoRefreshSeconds: saved.autoRefreshSeconds || DEFAULT_SETTINGS.autoRefreshSeconds,
       modules: { ...DEFAULT_SETTINGS.modules, ...saved.modules || {} },
+      appearance: { ...DEFAULT_SETTINGS.appearance, ...saved.appearance || {} },
       developer: { ...DEFAULT_SETTINGS.developer, ...saved.developer || {} },
       backend: { ...DEFAULT_SETTINGS.backend, ...saved.backend || {} },
       calendar: { ...DEFAULT_SETTINGS.calendar, ...saved.calendar || {} }
@@ -21884,6 +21886,7 @@ var SettingsStore = class {
       ...prev,
       ...patch,
       modules: { ...prev.modules, ...patch.modules || {} },
+      appearance: { ...prev.appearance, ...patch.appearance || {} },
       developer: { ...prev.developer, ...patch.developer || {} },
       backend: { ...prev.backend, ...patch.backend || {} },
       calendar: { ...prev.calendar, ...patch.calendar || {} }
