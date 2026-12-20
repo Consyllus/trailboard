@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.2.0](https://github.com/Consyllus/trailboard/compare/v1.1.1...v1.2.0) (2026-12-20)
+
+
+### 改进
+
+* 为顶栏总结进展按钮添加原地二次确认与失焦恢复交互 ([e19544e](https://github.com/Consyllus/trailboard/commit/e19544e9298366915a27040404b7cce749a91d30))
+* 加宽卡片左侧分区色条并为卡片空白区域添加抓手光标提示 ([1606cfb](https://github.com/Consyllus/trailboard/commit/1606cfb60c4f6ea2329bb1aa6a046381b7cafa2a))
+* 动态适配宿主浅层底色作为卡片背景并保持色相统一 ([9540864](https://github.com/Consyllus/trailboard/commit/95408647772e2eec2cd04695dc4458a38727d870))
+* 合并顶栏导航与同步按钮为单行并移除主文档胶囊改用灰色下划线 ([650b740](https://github.com/Consyllus/trailboard/commit/650b7408286b3155c4476a6e702e8b2fb8ee812c))
+* 在看板工具栏右侧新增总结进展一键直发按钮并收紧产品理念与 Skill 约定 ([e1f9891](https://github.com/Consyllus/trailboard/commit/e1f9891b6e8726bd67a658dda867c79b11d57c87))
+* 增强卡片明度分层与微阴影并提升无障碍对比度 ([5b19845](https://github.com/Consyllus/trailboard/commit/5b19845f95b2d80524689e5cd7ccd56303067c04))
+* 对话跟踪区无状态时隐藏标签并优化行内视觉居中 ([ef52af4](https://github.com/Consyllus/trailboard/commit/ef52af4f5b4cde0c785bfb26fdb96d6b49a46287))
+* 建立页面与卡片统一栅格系统对齐各列标签与按钮 ([cb90825](https://github.com/Consyllus/trailboard/commit/cb90825fdf25de55e38a0969b26636fcc1375981))
+* 接入 Sidecar 侧边栏、将主文档移至标题右侧并新增对话跟踪区与一键跳转 ([e869ac6](https://github.com/Consyllus/trailboard/commit/e869ac65c88f2310b6b829550cf6a49708a921f0))
+* 搁置中与归档区默认展开并支持分区标题上下双向吸附视口 ([ded443d](https://github.com/Consyllus/trailboard/commit/ded443d25c64a6782a0ac2937c3ecacb204a84eb))
+* 支持左键长按卡片空白区纵轴吸附拖拽排序与跨分区移动 ([d3539cd](https://github.com/Consyllus/trailboard/commit/d3539cdc5bb93e04948545605d63af238efb744a))
+* 移除对话跟踪未读标记并简化为仅运行中展示绿色呼吸点 ([ff8a0a4](https://github.com/Consyllus/trailboard/commit/ff8a0a4fc14eeccf7ffdc88a1e6789a669d2625a))
+* 设置页新增禁用卡片文字选中开关并将总结进展移至顶栏右侧独立样式 ([f6be2b0](https://github.com/Consyllus/trailboard/commit/f6be2b0016f7fa4b4169ab741f1af70dec1b83d9))
+* 跨版本更新时自动汇总展示中间全部版本的更新条目 ([458aba4](https://github.com/Consyllus/trailboard/commit/458aba4a838d747e410a163fdd8c5dc2e9cba237))
+* 项目支持关联远程仓库链接并在详情页一键跳转 ([ebc8b4f](https://github.com/Consyllus/trailboard/commit/ebc8b4f7fdcbe85968ed37c2547ef5bf97ebf53f))
+
+
+### 修复
+
+* 移除亮色硬编码混白并直接复用宿主卡片表面配色与实时主题同步 ([1594d2a](https://github.com/Consyllus/trailboard/commit/1594d2a760183d656ecd4acbf67effcc6628bad4))
+* 移除滚动容器顶部内边距消除分区标题吸顶时的卡片断层 ([55b941b](https://github.com/Consyllus/trailboard/commit/55b941be224c2de57bbe323b9e62a46f0ee2afdd))
+
 ## [1.1.1](https://github.com/Consyllus/trailboard/compare/v1.1.0...v1.1.1) (2026-12-17)
 
 
