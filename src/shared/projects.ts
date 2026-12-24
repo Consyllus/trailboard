@@ -86,6 +86,8 @@ export interface ProjectItem {
   id: string;
   title: string;
   zone: ProjectZone;
+  /** 个人看板中是否收起该卡片（仅显示标题栏，不同步给协作者） */
+  collapsed?: boolean;
   docsDir: string;
   rootDir?: string;
   /** 远程仓库链接（如 https://github.com/owner/repo） */
@@ -112,5 +114,6 @@ export interface ProjectView extends ProjectItem {
 }
 
 export const DEFAULT_MAIN_DOC = '项目介绍.md';
+export const TIMELINE_MAX_CHARS = 50;
 export const TRASH_RETENTION_DAYS = 30;
 export const INVITE_PREFIX = 'FQP1:';

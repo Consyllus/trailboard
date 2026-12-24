@@ -21561,7 +21561,7 @@ var StdioServerTransport = class {
 };
 
 // src/shared/version.ts
-var APP_VERSION = "1.1.1";
+var APP_VERSION = "1.2.0";
 var GITHUB_REPO = "Consyllus/trailboard";
 
 // src/server/core/env.ts
@@ -22710,6 +22710,7 @@ import os3 from "node:os";
 import path7 from "node:path";
 var CACHE_TTL_MS = 6 * 3600 * 1e3;
 var RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=20`;
+var RELEASES_ATOM = `https://github.com/${GITHUB_REPO}/releases.atom`;
 var ALLOWED_URL_PREFIXES = [
   `https://github.com/${GITHUB_REPO}/`,
   `https://api.github.com/repos/${GITHUB_REPO}/`
@@ -22717,6 +22718,10 @@ var ALLOWED_URL_PREFIXES = [
 var GH_HEADERS = {
   "User-Agent": `trailboard/${APP_VERSION}`,
   Accept: "application/vnd.github+json"
+};
+var ATOM_HEADERS = {
+  "User-Agent": `trailboard/${APP_VERSION}`,
+  Accept: "application/atom+xml, application/xml, text/xml"
 };
 var cached2;
 var inflight;
@@ -22764,7 +22769,7 @@ function cleanReleaseNotes(raw) {
     if (/^#{1,6}\s+/.test(trimmed)) continue;
     const m = trimmed.match(/^[-*]\s+(.+)$/);
     if (!m) continue;
-    const text = m[1].replace(/^\*\*[^*]+:\*\*\s*/u, "").replace(/\s*\(\[[0-9a-f]{7,}\]\([^)]+\)\)\s*$/i, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").trim();
+    const text = m[1].replace(/^\*\*[^*]+:\*\*\s*/u, "").replace(/\s*\(\[[0-9a-f]{7,}\]\([^)]+\)\)\s*$/i, "").replace(/\s*\([0-9a-f]{7,40}\)\s*$/i, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").trim();
     if (text) items.push(`\u2022 ${text}`);
   }
   return items.join("\n");
@@ -22776,10 +22781,88 @@ function buildAggregatedNotes(missed) {
   return sections.map((s) => `v${s.version}
 ${s.text}`).join("\n\n");
 }
+function decodeXmlEntities(str) {
+  return str.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;|&#39;|&#x27;/gi, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&amp;/g, "&");
+}
+function atomHtmlToMarkdownBody(escapedHtml) {
+  const html = decodeXmlEntities(escapedHtml).replace(/\r\n/g, "\n");
+  const items = [];
+  const liRe = /<li\b[^>]*>([\s\S]*?)<\/li>/gi;
+  let m;
+  while (m = liRe.exec(html)) {
+    const text = decodeXmlEntities(m[1].replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
+    if (text) items.push(`- ${text}`);
+  }
+  return items.join("\n");
+}
+var STABLE_SEMVER_TAG_RE = /^v?\d+\.\d+\.\d+(?:\+[^\s-]+)?$/i;
+function parseReleasesAtom(xml) {
+  const entries = [];
+  const entryRe = /<entry\b[^>]*>([\s\S]*?)<\/entry>/gi;
+  let m;
+  while (m = entryRe.exec(xml)) {
+    const block = m[1];
+    const linkMatch = block.match(/<link\b[^>]*\bhref="([^"]+)"/i);
+    const idMatch = block.match(/<id\b[^>]*>([\s\S]*?)<\/id>/i);
+    const titleMatch = block.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+    const contentMatch = block.match(/<content\b[^>]*>([\s\S]*?)<\/content>/i);
+    const href = linkMatch ? decodeXmlEntities(linkMatch[1].trim()) : "";
+    const hrefTag = href.match(/\/releases\/tag\/([^/?#]+)/i);
+    const idTag = idMatch ? decodeXmlEntities(idMatch[1].trim()).split("/").pop() || "" : "";
+    const title = titleMatch ? decodeXmlEntities(titleMatch[1].trim()) : "";
+    const tag = ((hrefTag ? decodeURIComponent(hrefTag[1]) : "") || idTag || title).trim();
+    if (!tag || !STABLE_SEMVER_TAG_RE.test(tag) || !parseSemver(tag)) continue;
+    const version2 = tag.replace(/^v/i, "");
+    entries.push({
+      tagName: tag,
+      version: version2,
+      body: contentMatch ? atomHtmlToMarkdownBody(contentMatch[1]) : "",
+      htmlUrl: href || `https://github.com/${GITHUB_REPO}/releases/tag/${encodeURIComponent(tag)}`
+    });
+  }
+  entries.sort((a, b) => compareSemver(b.version, a.version));
+  return entries;
+}
+async function runAtomFallback(currentVersion, checkedAt) {
+  const res = await getBuffer(RELEASES_ATOM, ATOM_HEADERS, 12e3);
+  if (res.status === 404) {
+    const info2 = { currentVersion, latestVersion: currentVersion, hasUpdate: false, checkedAt };
+    cached2 = { at: Date.now(), info: info2 };
+    return info2;
+  }
+  if (res.status < 200 || res.status >= 300) {
+    throw new Error(`GitHub Atom \u8FD4\u56DE HTTP ${res.status}`);
+  }
+  const official = parseReleasesAtom(res.body.toString("utf8"));
+  if (official.length === 0) {
+    const info2 = { currentVersion, latestVersion: currentVersion, hasUpdate: false, checkedAt };
+    cached2 = { at: Date.now(), info: info2 };
+    return info2;
+  }
+  const latest = official[0];
+  const missed = official.filter((r) => isNewerVersion(r.version, currentVersion));
+  const encodedTag = encodeURIComponent(latest.tagName);
+  const info = {
+    currentVersion,
+    latestVersion: latest.version,
+    hasUpdate: missed.length > 0,
+    notes: buildAggregatedNotes(missed),
+    releaseUrl: latest.htmlUrl || `https://github.com/${GITHUB_REPO}/releases`,
+    assetUrl: `https://github.com/${GITHUB_REPO}/releases/download/${encodedTag}/trailboard-v${latest.version}.zip`,
+    fallbackAssetUrl: `https://github.com/${GITHUB_REPO}/archive/refs/tags/${encodedTag}.zip`,
+    sha256Url: `https://github.com/${GITHUB_REPO}/releases/download/${encodedTag}/SHA256SUMS.txt`,
+    checkedAt
+  };
+  cached2 = { at: Date.now(), info };
+  return info;
+}
 async function runCheck(currentVersion) {
   const checkedAt = (/* @__PURE__ */ new Date()).toISOString();
   try {
     const res = await getBuffer(RELEASES_API, GH_HEADERS, 12e3);
+    if (res.status === 403 || res.status === 429) {
+      return await runAtomFallback(currentVersion, checkedAt);
+    }
     if (res.status === 404) {
       const info2 = { currentVersion, latestVersion: currentVersion, hasUpdate: false, checkedAt };
       cached2 = { at: Date.now(), info: info2 };
@@ -22800,6 +22883,7 @@ async function runCheck(currentVersion) {
     const assets = Array.isArray(latest.assets) ? latest.assets : [];
     const zipAsset = assets.find((a) => /^trailboard-v.*\.zip$/i.test(a.name));
     const shaAsset = assets.find((a) => a.name === "SHA256SUMS.txt");
+    const encodedTag = encodeURIComponent(String(latest.tag_name || `v${latest.version}`));
     const info = {
       currentVersion,
       latestVersion: latest.version,
@@ -22807,6 +22891,7 @@ async function runCheck(currentVersion) {
       notes: buildAggregatedNotes(missed),
       releaseUrl: latest.html_url || `https://github.com/${GITHUB_REPO}/releases`,
       assetUrl: zipAsset?.browser_download_url || latest.zipball_url,
+      fallbackAssetUrl: `https://github.com/${GITHUB_REPO}/archive/refs/tags/${encodedTag}.zip`,
       sha256Url: shaAsset?.browser_download_url,
       checkedAt
     };
@@ -22874,6 +22959,7 @@ async function applyUpdate() {
     return { ok: true, version: info.currentVersion, message: `\u5F53\u524D\u5DF2\u662F\u6700\u65B0\u7248\u672C v${info.currentVersion}` };
   }
   assertAllowedUrl(info.assetUrl);
+  if (info.fallbackAssetUrl) assertAllowedUrl(info.fallbackAssetUrl);
   if (info.sha256Url) assertAllowedUrl(info.sha256Url);
   const targetRoot = resolvePluginRoot();
   const normRoot = targetRoot.replace(/\\/g, "/").toLowerCase();
@@ -22883,11 +22969,16 @@ async function applyUpdate() {
   }
   const tmpDir = fs4.mkdtempSync(path7.join(os3.tmpdir(), "trailboard-update-"));
   try {
-    const zipRes = await getBuffer(info.assetUrl, { "User-Agent": GH_HEADERS["User-Agent"] }, 6e4);
+    let zipRes = await getBuffer(info.assetUrl, { "User-Agent": GH_HEADERS["User-Agent"] }, 6e4);
+    let usedFallbackArchive = false;
+    if (zipRes.status === 404 && info.fallbackAssetUrl && info.fallbackAssetUrl !== info.assetUrl) {
+      zipRes = await getBuffer(info.fallbackAssetUrl, { "User-Agent": GH_HEADERS["User-Agent"] }, 6e4);
+      usedFallbackArchive = true;
+    }
     if (zipRes.status < 200 || zipRes.status >= 300) {
       throw new UserError(`\u4E0B\u8F7D\u66F4\u65B0\u5305\u5931\u8D25 (HTTP ${zipRes.status})`);
     }
-    if (info.sha256Url) {
+    if (!usedFallbackArchive && info.sha256Url) {
       const shaRes = await getBuffer(info.sha256Url, { "User-Agent": GH_HEADERS["User-Agent"] }, 15e3);
       if (shaRes.status >= 200 && shaRes.status < 300) {
         const expected = shaRes.body.toString("utf8").trim().split(/\s+/)[0]?.toLowerCase();
@@ -23008,6 +23099,7 @@ var ZONE_LABELS = {
   archived: "\u5F52\u6863\u533A"
 };
 var DEFAULT_MAIN_DOC = "\u9879\u76EE\u4ECB\u7ECD.md";
+var TIMELINE_MAX_CHARS = 50;
 var TRASH_RETENTION_DAYS = 30;
 var INVITE_PREFIX = "FQP1:";
 
@@ -23270,6 +23362,10 @@ var ProjectsService = class {
       const p = list.find((x) => x.id === id);
       if (renamed) p.title = patch.title.trim();
       if (patch.zone) p.zone = patch.zone;
+      if (patch.collapsed !== void 0) {
+        if (patch.collapsed) p.collapsed = true;
+        else delete p.collapsed;
+      }
       if (patch.rootDir !== void 0) p.rootDir = patch.rootDir ? path10.resolve(patch.rootDir) : void 0;
       if (patch.repoUrl !== void 0) p.repoUrl = patch.repoUrl.trim() || void 0;
       if (patch.mainDoc) p.mainDoc = toPosix(patch.mainDoc);
@@ -23306,8 +23402,7 @@ var ProjectsService = class {
   // ---------- 时间线 ----------
   async logProgress(ref, input) {
     const target = this.resolve(ref);
-    const text = input.text.trim();
-    if (!text) throw new UserError("\u65F6\u95F4\u7EBF\u5185\u5BB9\u4E0D\u80FD\u4E3A\u7A7A");
+    const text = assertTimelineText(input.text);
     const source = input.source || "agent";
     const entry = {
       id: makeId("tl"),
@@ -23329,16 +23424,17 @@ var ProjectsService = class {
     return { project: this.require(project.id), entry };
   }
   async editTimeline(id, entryId, patch) {
+    const validatedText = !patch.delete && patch.text !== void 0 ? assertTimelineText(patch.text) : void 0;
     const project = this.store.update((list) => {
       const p = list.find((x) => x.id === id);
       if (!p) throw new UserError(`\u627E\u4E0D\u5230\u9879\u76EE ${id}`);
       const idx = p.timeline.findIndex((e) => e.id === entryId);
       if (idx === -1) throw new UserError(`\u627E\u4E0D\u5230\u65F6\u95F4\u7EBF\u6761\u76EE ${entryId}`);
       if (patch.delete) p.timeline.splice(idx, 1);
-      else if (patch.text !== void 0) p.timeline[idx] = { ...p.timeline[idx], text: patch.text.trim() };
+      else if (validatedText !== void 0) p.timeline[idx] = { ...p.timeline[idx], text: validatedText };
       return { ...p };
     });
-    if (project.share) await this.hooks?.onTimelineEdited(project, entryId, patch);
+    if (project.share) await this.hooks?.onTimelineEdited(project, entryId, { ...patch, ...validatedText !== void 0 ? { text: validatedText } : {} });
     return project;
   }
   // ---------- 对话绑定 ----------
@@ -23425,6 +23521,15 @@ var ProjectsService = class {
     this.store.update((list) => list.unshift(project));
   }
 };
+function assertTimelineText(raw) {
+  const text = raw.replace(/\s+/g, " ").trim();
+  if (!text) throw new UserError("\u65F6\u95F4\u7EBF\u5185\u5BB9\u4E0D\u80FD\u4E3A\u7A7A");
+  const len = Array.from(text).length;
+  if (len > TIMELINE_MAX_CHARS) {
+    throw new UserError(`\u65F6\u95F4\u7EBF\u5355\u6761\u6700\u591A ${TIMELINE_MAX_CHARS} \u5B57\uFF08\u5F53\u524D ${len} \u5B57\uFF09\uFF0C\u8BF7\u7CBE\u7B80\u4E3A\u4E00\u53E5\u8BDD\u8DEF\u6807\uFF0C\u7EC6\u8282\u8BF7\u5199\u5165\u9879\u76EE .md \u6587\u6863`);
+  }
+  return text;
+}
 function normalizeDocRefs(docsDir, docs) {
   if (!docs?.length) return void 0;
   return docs.map((d) => path10.isAbsolute(d) ? toPosix(path10.relative(docsDir, d)) : toPosix(d));
@@ -24183,6 +24288,7 @@ function registerProjectTools({ tools, service, view }) {
       projectId: external_exports.string().min(1),
       title: external_exports.string().optional(),
       zone: zoneEnum.optional(),
+      collapsed: external_exports.boolean().optional().describe("\u662F\u5426\u5728\u672C\u673A\u770B\u677F\u6536\u8D77\u8BE5\u5361\u7247\uFF08\u4EC5\u663E\u793A\u6807\u9898\u884C\uFF09"),
       docsDir: external_exports.string().optional().describe("\u65B0\u7684\u6587\u6863\u76EE\u5F55\uFF08\u4F8B\u5982\u9879\u76EE\u6B63\u5F0F\u5F00\u5DE5\u540E\u6307\u5411\u4EE3\u7801\u4ED3\u5E93\u7684 docs\uFF09"),
       moveDocs: external_exports.boolean().optional().describe("\u6539\u6587\u6863\u76EE\u5F55\u65F6\uFF0C\u662F\u5426\u628A\u539F\u76EE\u5F55\u4E2D\u7684 md \u4E00\u8D77\u642C\u8FC7\u53BB"),
       rootDir: external_exports.string().optional(),
@@ -24345,11 +24451,11 @@ function registerTimelineTools({ tools, service, settings, view }) {
   tools.register({
     name: "log_progress",
     title: "\u8BB0\u5F55\u9879\u76EE\u8FDB\u5C55",
-    description: "\u5728\u9879\u76EE\u65F6\u95F4\u7EBF\u4E0A\u8FFD\u52A0\u4E00\u6761\u8FDB\u5C55\uFF08\u4E00\u53E5\u8BDD\u8BF4\u6E05\u505A\u4E86\u4EC0\u4E48\uFF09\u3002\u5728\u9879\u76EE\u91CC\u5B8C\u6210\u4E00\u6BB5\u6709\u610F\u4E49\u7684\u5DE5\u4F5C\u540E\u8C03\u7528\uFF1A\u5148\u66F4\u65B0\u76F8\u5173 md \u6587\u6863\uFF08spec / issue \u7B49\uFF09\uFF0C\u518D\u7528 docs \u53C2\u6570\u5173\u8054\u8FD9\u4E9B\u6587\u6863\u3002",
+    description: `\u5728\u9879\u76EE\u65F6\u95F4\u7EBF\u4E0A\u8FFD\u52A0\u4E00\u6761\u8FDB\u5C55\uFF08\u786C\u6027\u4E0A\u9650 ${TIMELINE_MAX_CHARS} \u5B57\uFF0C\u5EFA\u8BAE 40 \u5B57\u4EE5\u5185\u4E00\u53E5\u8BDD\u8BF4\u6E05\u63A8\u8FDB\u8282\u70B9\u4E0E\u505C\u9A7B\u70B9\uFF0C\u7EC6\u8282\u5199\u5165\u9879\u76EE .md \u5E76\u7528 docs \u5173\u8054\uFF09\u3002`,
     input: {
       projectId: external_exports.string().optional().describe("\u9879\u76EE ID\uFF1B\u4E0D\u4F20\u65F6\u7528 path \u81EA\u52A8\u5339\u914D"),
       path: external_exports.string().optional().describe("\u5F53\u524D\u5DE5\u4F5C\u533A\u8DEF\u5F84"),
-      text: external_exports.string().min(1).describe("\u4E00\u53E5\u8BDD\u8FDB\u5C55\uFF0C\u4F8B\u5982\u300C\u4FEE\u590D\u767B\u5F55\u6001\u6821\u9A8C\u300D"),
+      text: external_exports.string().min(1).describe(`\u4E00\u53E5\u8BDD\u8FDB\u5C55\uFF08\u4E25\u683C\u4E0D\u8D85\u8FC7 ${TIMELINE_MAX_CHARS} \u5B57\uFF09\uFF0C\u4F8B\u5982\u300C\u5B8C\u6210 Sidecar \u5BF9\u8BDD\u8DF3\u8F6C\uFF0C\u5F85\u53D1 v1.2.0\u300D`),
       docs: external_exports.array(external_exports.string()).optional().describe("\u5173\u8054\u6587\u6863\uFF08\u76F8\u5BF9\u6587\u6863\u76EE\u5F55\u6216\u7EDD\u5BF9\u8DEF\u5F84\uFF09"),
       conversationId: external_exports.string().optional().describe("\u5F53\u524D\u5BF9\u8BDD ID")
     },

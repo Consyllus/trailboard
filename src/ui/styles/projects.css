@@ -117,6 +117,10 @@
   touch-action: pan-y;
   cursor: grab;
 }
+.project-card.is-collapsed {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
 .project-card .tl-text {
   cursor: text;
 }
@@ -482,6 +486,12 @@
 }
 .tl-text {
   word-break: break-word;
+}
+.project-card .tl-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
 }
 .tl-doc {
   display: block;

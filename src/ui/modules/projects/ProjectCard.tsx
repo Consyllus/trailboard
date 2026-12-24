@@ -18,10 +18,11 @@ export const ProjectCard: React.FC<{
   const { navigate, snapshot, hostConversationId } = useDashboard();
   const actions = useProjectActions();
   const manual = snapshot.settings.developer.manualTimeline;
+  const collapsed = Boolean(project.collapsed);
 
   return (
     <article
-      className={`card project-card zone-${project.zone}${isOverlay ? ' is-dragging' : ''}`}
+      className={`card project-card zone-${project.zone}${collapsed ? ' is-collapsed' : ''}${isOverlay ? ' is-dragging' : ''}`}
       data-card-id={isOverlay ? undefined : project.id}
       data-card-zone={isOverlay ? undefined : project.zone}
       onPointerDown={isOverlay ? undefined : onPointerDown}
@@ -35,17 +36,21 @@ export const ProjectCard: React.FC<{
           <RunningBadge
             project={project}
             me={snapshot.settings.memberName}
-            remoteOnly={project.trackedConversations.length > 0}
+            remoteOnly={project.trackedConversations.length > 0 && !collapsed}
           />
         </div>
         <MainDocChip project={project} />
-        <DotsMenu items={buildProjectMenu(project, actions, openModal, hostConversationId)} />
+        <DotsMenu items={buildProjectMenu(project, actions, openModal, hostConversationId, { showCollapse: true })} />
       </header>
-      <ConversationTrack
-        project={project}
-        onUnbind={(cid) => void actions.unbindConversation(project, cid)}
-      />
-      <CardTimeline project={project} onManualAdd={manual ? (t) => actions.addManual(project, t) : undefined} />
+      {!collapsed && (
+        <>
+          <ConversationTrack
+            project={project}
+            onUnbind={(cid) => void actions.unbindConversation(project, cid)}
+          />
+          <CardTimeline project={project} onManualAdd={manual ? (t) => actions.addManual(project, t) : undefined} />
+        </>
+      )}
     </article>
   );
 };

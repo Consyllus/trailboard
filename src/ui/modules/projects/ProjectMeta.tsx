@@ -33,11 +33,19 @@ export function buildProjectMenu(
   p: ProjectView,
   actions: ReturnType<typeof useProjectActions>,
   openModal: (kind: ProjectModalKind, p: ProjectView) => void,
-  hostConversationId = ''
+  hostConversationId = '',
+  opts: { showCollapse?: boolean } = {}
 ): MenuItem[] {
   const isCollaborator = p.share?.role === 'collaborator';
   const currentBound = Boolean(hostConversationId && p.conversationIds.includes(hostConversationId));
-  const items: MenuItem[] = [
+  const items: MenuItem[] = [];
+  if (opts.showCollapse) {
+    items.push({
+      label: p.collapsed ? '展开卡片' : '收起卡片',
+      onClick: () => void actions.toggleCollapsed(p),
+    });
+  }
+  items.push(
     {
       label: currentBound ? '解绑当前对话' : '绑定当前对话',
       onClick: () => void actions.toggleCurrentConversation(p),
@@ -45,8 +53,8 @@ export function buildProjectMenu(
     ...ZONE_ORDER.filter((z) => z !== p.zone).map((z) => ({
       label: `移到「${ZONE_LABELS[z]}」`,
       onClick: () => void actions.move(p, z),
-    })),
-  ];
+    }))
+  );
   items.push({ label: '重命名', onClick: () => openModal('rename', p), disabled: isCollaborator });
   items.push({ label: '目录与仓库…', onClick: () => openModal('relocate', p) });
   if (!isCollaborator) items.push({ label: p.share ? '分享 / 邀请码' : '分享给朋友', onClick: () => openModal('share', p) });

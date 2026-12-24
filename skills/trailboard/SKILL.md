@@ -22,7 +22,7 @@ description: >-
 - `delete_project` / `restore_project`：移入垃圾箱（`permanent=true` 彻底删除看板记录）/ 从垃圾箱恢复
 
 ### 时间线与对话
-- `log_progress`：向项目时间线追加一条进展（可传 `docs` 关联相对路径文档）
+- `log_progress`：向项目时间线追加一条进展（硬上限 50 字，可传 `docs` 关联相对路径文档）
 - `edit_timeline`：修改或删除指定时间线条目
 - `bind_conversation`：绑定或解绑当前对话与项目（`action`: `bind` / `unbind`）
 
@@ -49,7 +49,7 @@ description: >-
 2. **记录阶段进展**
    - 仅在用户明确要求记录进展时写入时间线（常规开发、修小 bug、调样式不主动写入）；
    - 写入前按需更新项目文档目录中的相关 `.md` 文件（如 `项目介绍.md`、`spec.md`、`issue_*.md`）；
-   - 调用 `log_progress` 追加一条简洁记录（`docs` 传相对文档目录的路径），内容写明「完成了哪一阶段 + 当前停驻点/下一步」，不写琐碎改动流水。
+   - 调用 `log_progress` 追加一条简洁记录（严格不超过 50 字，`docs` 传相对文档目录的路径），写明「完成了哪一阶段 + 当前停驻点/下一步」，细节写入项目 `.md` 文档。
 3. **登记新想法 vs 已有代码仓库**
    - 新想法：调用 `register_project(title="...", intro="...")`（不传目录，自动创建 `项目介绍.md`）。
    - 已有仓库：调用 `register_project(title="...", rootDir="...", repoUrl?)`，或用 `update_project(projectId=..., docsDir="...", moveDocs=true, repoUrl?)` 迁入仓库。

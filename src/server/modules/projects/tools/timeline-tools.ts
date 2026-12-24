@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TIMELINE_MAX_CHARS } from '../../../../shared/projects.js';
 import { ok, UserError } from '../../../core/result.js';
 import { formatEntry } from '../views.js';
 import type { ProjectToolDeps } from './deps.js';
@@ -7,12 +8,11 @@ export function registerTimelineTools({ tools, service, settings, view }: Projec
   tools.register({
     name: 'log_progress',
     title: '记录项目进展',
-    description:
-      '在项目时间线上追加一条进展（一句话说清做了什么）。在项目里完成一段有意义的工作后调用：先更新相关 md 文档（spec / issue 等），再用 docs 参数关联这些文档。',
+    description: `在项目时间线上追加一条进展（硬性上限 ${TIMELINE_MAX_CHARS} 字，建议 40 字以内一句话说清推进节点与停驻点，细节写入项目 .md 并用 docs 关联）。`,
     input: {
       projectId: z.string().optional().describe('项目 ID；不传时用 path 自动匹配'),
       path: z.string().optional().describe('当前工作区路径'),
-      text: z.string().min(1).describe('一句话进展，例如「修复登录态校验」'),
+      text: z.string().min(1).describe(`一句话进展（严格不超过 ${TIMELINE_MAX_CHARS} 字），例如「完成 Sidecar 对话跳转，待发 v1.2.0」`),
       docs: z.array(z.string()).optional().describe('关联文档（相对文档目录或绝对路径）'),
       conversationId: z.string().optional().describe('当前对话 ID'),
     },

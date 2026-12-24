@@ -22,6 +22,7 @@ export interface UpdateInfo {
   notes?: string;
   releaseUrl?: string;
   assetUrl?: string;
+  fallbackAssetUrl?: string;
   sha256Url?: string;
   checkedAt?: string;
   error?: string;

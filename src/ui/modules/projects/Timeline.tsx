@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import type { ProjectView, TimelineEntry } from '../../../shared/projects.js';
+import { TIMELINE_MAX_CHARS, type ProjectView, type TimelineEntry } from '../../../shared/projects.js';
 import { useDashboard } from '../../core/context.js';
 import { formatMonthDay, groupByDay, withinDays } from '../../core/format.js';
 
@@ -34,7 +34,7 @@ const EntryLine: React.FC<{ entry: TimelineEntry; project: ProjectView; showDate
       <div className="tl-body">
         <AuthorLabel author={entry.author} manual={entry.source === 'manual'} />
         <div className="tl-desc">
-          <span className="tl-text">
+          <span className="tl-text" title={entry.text}>
             {entry.text}
             {entry.pending && <span className="muted small"> · 待同步</span>}
           </span>
@@ -88,7 +88,13 @@ const ManualInput: React.FC<{ onAdd: (text: string) => Promise<unknown> }> = ({ 
       }}
     >
       <span className="mono muted">&gt;</span>
-      <input className="bare-input" placeholder="记录一条进展…" value={text} onChange={(e) => setText(e.target.value)} />
+      <input
+        className="bare-input"
+        maxLength={TIMELINE_MAX_CHARS}
+        placeholder={`记录一条进展（最多 ${TIMELINE_MAX_CHARS} 字）…`}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
     </form>
   );
 };
