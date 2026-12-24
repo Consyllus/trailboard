@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.0](https://github.com/Consyllus/trailboard/compare/v1.2.0...v1.3.0) (2026-12-24)
+
+
+### 改进
+
+* 限制时间线单条 50 字上限、卡片 4 行截断并在菜单新增卡片收起功能 ([3c4769b](https://github.com/Consyllus/trailboard/commit/3c4769b4c279f15db3170d18371d8717a874a96e))
+
+
+### 修复
+
+* **updater:** GitHub API 403/429 限流时自动回退 releases.atom 与直连下载 ([ab5e0a3](https://github.com/Consyllus/trailboard/commit/ab5e0a39877d5ec5fed8a23293de732ef575b536))
+
 ## [1.2.0](https://github.com/Consyllus/trailboard/compare/v1.1.1...v1.2.0) (2026-12-20)
 
 
