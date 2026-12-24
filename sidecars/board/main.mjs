@@ -22618,6 +22618,7 @@ import os3 from "node:os";
 import path7 from "node:path";
 var CACHE_TTL_MS = 6 * 3600 * 1e3;
 var RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=20`;
+var RELEASES_ATOM = `https://github.com/${GITHUB_REPO}/releases.atom`;
 var ALLOWED_URL_PREFIXES = [
   `https://github.com/${GITHUB_REPO}/`,
   `https://api.github.com/repos/${GITHUB_REPO}/`
@@ -22625,6 +22626,10 @@ var ALLOWED_URL_PREFIXES = [
 var GH_HEADERS = {
   "User-Agent": `trailboard/${APP_VERSION}`,
   Accept: "application/vnd.github+json"
+};
+var ATOM_HEADERS = {
+  "User-Agent": `trailboard/${APP_VERSION}`,
+  Accept: "application/atom+xml, application/xml, text/xml"
 };
 var cached2;
 var inflight;
@@ -22672,7 +22677,7 @@ function cleanReleaseNotes(raw) {
     if (/^#{1,6}\s+/.test(trimmed)) continue;
     const m = trimmed.match(/^[-*]\s+(.+)$/);
     if (!m) continue;
-    const text = m[1].replace(/^\*\*[^*]+:\*\*\s*/u, "").replace(/\s*\(\[[0-9a-f]{7,}\]\([^)]+\)\)\s*$/i, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").trim();
+    const text = m[1].replace(/^\*\*[^*]+:\*\*\s*/u, "").replace(/\s*\(\[[0-9a-f]{7,}\]\([^)]+\)\)\s*$/i, "").replace(/\s*\([0-9a-f]{7,40}\)\s*$/i, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").trim();
     if (text) items.push(`\u2022 ${text}`);
   }
   return items.join("\n");
@@ -22684,10 +22689,88 @@ function buildAggregatedNotes(missed) {
   return sections.map((s) => `v${s.version}
 ${s.text}`).join("\n\n");
 }
+function decodeXmlEntities(str) {
+  return str.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;|&#39;|&#x27;/gi, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&amp;/g, "&");
+}
+function atomHtmlToMarkdownBody(escapedHtml) {
+  const html = decodeXmlEntities(escapedHtml).replace(/\r\n/g, "\n");
+  const items = [];
+  const liRe = /<li\b[^>]*>([\s\S]*?)<\/li>/gi;
+  let m;
+  while (m = liRe.exec(html)) {
+    const text = decodeXmlEntities(m[1].replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
+    if (text) items.push(`- ${text}`);
+  }
+  return items.join("\n");
+}
+var STABLE_SEMVER_TAG_RE = /^v?\d+\.\d+\.\d+(?:\+[^\s-]+)?$/i;
+function parseReleasesAtom(xml) {
+  const entries = [];
+  const entryRe = /<entry\b[^>]*>([\s\S]*?)<\/entry>/gi;
+  let m;
+  while (m = entryRe.exec(xml)) {
+    const block = m[1];
+    const linkMatch = block.match(/<link\b[^>]*\bhref="([^"]+)"/i);
+    const idMatch = block.match(/<id\b[^>]*>([\s\S]*?)<\/id>/i);
+    const titleMatch = block.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+    const contentMatch = block.match(/<content\b[^>]*>([\s\S]*?)<\/content>/i);
+    const href = linkMatch ? decodeXmlEntities(linkMatch[1].trim()) : "";
+    const hrefTag = href.match(/\/releases\/tag\/([^/?#]+)/i);
+    const idTag = idMatch ? decodeXmlEntities(idMatch[1].trim()).split("/").pop() || "" : "";
+    const title = titleMatch ? decodeXmlEntities(titleMatch[1].trim()) : "";
+    const tag = ((hrefTag ? decodeURIComponent(hrefTag[1]) : "") || idTag || title).trim();
+    if (!tag || !STABLE_SEMVER_TAG_RE.test(tag) || !parseSemver(tag)) continue;
+    const version2 = tag.replace(/^v/i, "");
+    entries.push({
+      tagName: tag,
+      version: version2,
+      body: contentMatch ? atomHtmlToMarkdownBody(contentMatch[1]) : "",
+      htmlUrl: href || `https://github.com/${GITHUB_REPO}/releases/tag/${encodeURIComponent(tag)}`
+    });
+  }
+  entries.sort((a, b) => compareSemver(b.version, a.version));
+  return entries;
+}
+async function runAtomFallback(currentVersion, checkedAt) {
+  const res = await getBuffer(RELEASES_ATOM, ATOM_HEADERS, 12e3);
+  if (res.status === 404) {
+    const info2 = { currentVersion, latestVersion: currentVersion, hasUpdate: false, checkedAt };
+    cached2 = { at: Date.now(), info: info2 };
+    return info2;
+  }
+  if (res.status < 200 || res.status >= 300) {
+    throw new Error(`GitHub Atom \u8FD4\u56DE HTTP ${res.status}`);
+  }
+  const official = parseReleasesAtom(res.body.toString("utf8"));
+  if (official.length === 0) {
+    const info2 = { currentVersion, latestVersion: currentVersion, hasUpdate: false, checkedAt };
+    cached2 = { at: Date.now(), info: info2 };
+    return info2;
+  }
+  const latest = official[0];
+  const missed = official.filter((r) => isNewerVersion(r.version, currentVersion));
+  const encodedTag = encodeURIComponent(latest.tagName);
+  const info = {
+    currentVersion,
+    latestVersion: latest.version,
+    hasUpdate: missed.length > 0,
+    notes: buildAggregatedNotes(missed),
+    releaseUrl: latest.htmlUrl || `https://github.com/${GITHUB_REPO}/releases`,
+    assetUrl: `https://github.com/${GITHUB_REPO}/releases/download/${encodedTag}/trailboard-v${latest.version}.zip`,
+    fallbackAssetUrl: `https://github.com/${GITHUB_REPO}/archive/refs/tags/${encodedTag}.zip`,
+    sha256Url: `https://github.com/${GITHUB_REPO}/releases/download/${encodedTag}/SHA256SUMS.txt`,
+    checkedAt
+  };
+  cached2 = { at: Date.now(), info };
+  return info;
+}
 async function runCheck(currentVersion) {
   const checkedAt = (/* @__PURE__ */ new Date()).toISOString();
   try {
     const res = await getBuffer(RELEASES_API, GH_HEADERS, 12e3);
+    if (res.status === 403 || res.status === 429) {
+      return await runAtomFallback(currentVersion, checkedAt);
+    }
     if (res.status === 404) {
       const info2 = { currentVersion, latestVersion: currentVersion, hasUpdate: false, checkedAt };
       cached2 = { at: Date.now(), info: info2 };
@@ -22708,6 +22791,7 @@ async function runCheck(currentVersion) {
     const assets = Array.isArray(latest.assets) ? latest.assets : [];
     const zipAsset = assets.find((a) => /^trailboard-v.*\.zip$/i.test(a.name));
     const shaAsset = assets.find((a) => a.name === "SHA256SUMS.txt");
+    const encodedTag = encodeURIComponent(String(latest.tag_name || `v${latest.version}`));
     const info = {
       currentVersion,
       latestVersion: latest.version,
@@ -22715,6 +22799,7 @@ async function runCheck(currentVersion) {
       notes: buildAggregatedNotes(missed),
       releaseUrl: latest.html_url || `https://github.com/${GITHUB_REPO}/releases`,
       assetUrl: zipAsset?.browser_download_url || latest.zipball_url,
+      fallbackAssetUrl: `https://github.com/${GITHUB_REPO}/archive/refs/tags/${encodedTag}.zip`,
       sha256Url: shaAsset?.browser_download_url,
       checkedAt
     };
@@ -22782,6 +22867,7 @@ async function applyUpdate() {
     return { ok: true, version: info.currentVersion, message: `\u5F53\u524D\u5DF2\u662F\u6700\u65B0\u7248\u672C v${info.currentVersion}` };
   }
   assertAllowedUrl(info.assetUrl);
+  if (info.fallbackAssetUrl) assertAllowedUrl(info.fallbackAssetUrl);
   if (info.sha256Url) assertAllowedUrl(info.sha256Url);
   const targetRoot = resolvePluginRoot();
   const normRoot = targetRoot.replace(/\\/g, "/").toLowerCase();
@@ -22791,11 +22877,16 @@ async function applyUpdate() {
   }
   const tmpDir = fs4.mkdtempSync(path7.join(os3.tmpdir(), "trailboard-update-"));
   try {
-    const zipRes = await getBuffer(info.assetUrl, { "User-Agent": GH_HEADERS["User-Agent"] }, 6e4);
+    let zipRes = await getBuffer(info.assetUrl, { "User-Agent": GH_HEADERS["User-Agent"] }, 6e4);
+    let usedFallbackArchive = false;
+    if (zipRes.status === 404 && info.fallbackAssetUrl && info.fallbackAssetUrl !== info.assetUrl) {
+      zipRes = await getBuffer(info.fallbackAssetUrl, { "User-Agent": GH_HEADERS["User-Agent"] }, 6e4);
+      usedFallbackArchive = true;
+    }
     if (zipRes.status < 200 || zipRes.status >= 300) {
       throw new UserError(`\u4E0B\u8F7D\u66F4\u65B0\u5305\u5931\u8D25 (HTTP ${zipRes.status})`);
     }
-    if (info.sha256Url) {
+    if (!usedFallbackArchive && info.sha256Url) {
       const shaRes = await getBuffer(info.sha256Url, { "User-Agent": GH_HEADERS["User-Agent"] }, 15e3);
       if (shaRes.status >= 200 && shaRes.status < 300) {
         const expected = shaRes.body.toString("utf8").trim().split(/\s+/)[0]?.toLowerCase();
