@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.0](https://github.com/Consyllus/trailboard/compare/v1.3.0...v1.4.0) (2026-12-29)
+
+
+### 改进
+
+* **calendar:** 升级日历为月/周/日多视图并支持跨天排期、进度里程碑、语义色板与时间段滑块选择 ([ac987da](https://github.com/Consyllus/trailboard/commit/ac987da19973e49e16c7af2820db0936ae199362))
+* **calendar:** 升级日历为月/周/日多视图并支持跨天排期、进度里程碑、语义色板与时间段滑块选择 ([d69392c](https://github.com/Consyllus/trailboard/commit/d69392cc9b1b8853c73291abf6c614f5c7270ce7))
+
 ## [1.3.0](https://github.com/Consyllus/trailboard/compare/v1.2.0...v1.3.0) (2026-12-24)
 
 
