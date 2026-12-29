@@ -1,4 +1,4 @@
-import type { BookingStatus, BookingTier, CalendarBooking, SyncMode } from '../../../../shared/calendar.js';
+import type { BookingStatus, BookingTier, CalendarBooking, SyncMode, TimelineAccent } from '../../../../shared/calendar.js';
 
 export interface ListCalendarResult {
   mode: SyncMode;
@@ -13,11 +13,15 @@ export interface CreateBookingInput {
   title: string;
   start: string;
   end: string;
+  allDay?: boolean;
   memberName: string;
   memberColor: string;
   tier: BookingTier;
   modelHint?: string;
   notes?: string;
+  progress?: number | null;
+  milestone?: boolean;
+  accent?: TimelineAccent;
   force?: boolean;
 }
 
@@ -26,12 +30,16 @@ export interface UpdateBookingInput {
   title?: string;
   start?: string;
   end?: string;
+  allDay?: boolean;
   memberName?: string;
   memberColor?: string;
   tier?: BookingTier;
   status?: BookingStatus;
   modelHint?: string;
   notes?: string;
+  progress?: number | null;
+  milestone?: boolean;
+  accent?: TimelineAccent;
 }
 
 export interface MutationResult {
