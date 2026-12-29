@@ -1,7 +1,67 @@
-// ---------- 共享额度日历（可选模块，沿用 v1 逻辑，仅所有者主密钥可访问） ----------
+// ---------- 共享额度日历 / 项目时间轴（可选模块，向下兼容 v1，仅所有者主密钥可访问） ----------
 
 const META_START = '---FQH_META---';
 const META_END = '---END_FQH_META---';
+
+const ACCENT_HEX_MAP = {
+  sky: '#0ea5e9',
+  violet: '#8b5cf6',
+  amber: '#f59e0b',
+  emerald: '#10b981',
+  rose: '#f43f5e',
+};
+
+function resolveAccentName(accent, color) {
+  if (accent && ACCENT_HEX_MAP[accent]) return accent;
+  const c = String(color || '').trim().toLowerCase();
+  if (c === '#8b5cf6' || c === '#6366f1' || c === '#a855f7') return 'violet';
+  if (c === '#f59e0b' || c === '#eab308' || c === '#f97316') return 'amber';
+  if (c === '#10b981' || c === '#22c55e' || c === '#14b8a6') return 'emerald';
+  if (c === '#f43f5e' || c === '#ec4899' || c === '#ef4444') return 'rose';
+  return 'sky';
+}
+
+function accentToGoogleEventColor(accent) {
+  if (typeof CalendarApp === 'undefined' || !CalendarApp.EventColor) return null;
+  if (accent === 'violet') return CalendarApp.EventColor.MAUVE;
+  if (accent === 'amber') return CalendarApp.EventColor.YELLOW;
+  if (accent === 'emerald') return CalendarApp.EventColor.PALE_GREEN;
+  if (accent === 'rose') return CalendarApp.EventColor.PALE_RED;
+  return CalendarApp.EventColor.CYAN;
+}
+
+function googleEventColorToAccent(colorValue) {
+  if (!colorValue || typeof CalendarApp === 'undefined' || !CalendarApp.EventColor) return null;
+  const c = String(colorValue);
+  const EC = CalendarApp.EventColor;
+  if (c === String(EC.MAUVE)) return 'violet';
+  if (c === String(EC.YELLOW) || c === String(EC.ORANGE)) return 'amber';
+  if (c === String(EC.PALE_GREEN) || c === String(EC.GREEN)) return 'emerald';
+  if (c === String(EC.PALE_RED) || c === String(EC.RED)) return 'rose';
+  if (c === String(EC.CYAN) || c === String(EC.BLUE) || c === String(EC.PALE_BLUE)) return 'sky';
+  return null;
+}
+
+function clampProgressValue(value) {
+  if (value === undefined || value === null || value === '') return undefined;
+  const n = Number(value);
+  if (isNaN(n)) return undefined;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+/** 兼容 24:00 写法：后台自动规范为当日 23:59 */
+function normalizeTime24Iso(value) {
+  return String(value || '').replace(/([T\s])24:00(:00(\.000)?)?(?=$|[Zz]|[+-]\d{2}:?\d{2})/, '$123:59$2');
+}
+
+function applyEventColorSafe(ev, accent) {
+  try {
+    const gc = accentToGoogleEventColor(accent);
+    if (gc && ev.setColor) ev.setColor(gc);
+  } catch (err) {
+    // 部分只读或受限日历不支持单独设色，静默忽略
+  }
+}
 
 function resolveCalendar() {
   if (CALENDAR_ID && CALENDAR_ID.trim()) {
@@ -55,10 +115,14 @@ function buildDescription(notes, meta) {
   return safeNotes ? (safeNotes + '\n\n' + metaBlock) : metaBlock;
 }
 
-function buildCalendarTitle(memberName, tier, title, status) {
+function buildCalendarTitle(memberName, tier, title, status, progress, milestone) {
   const tag = tier === 'shared' ? '轻度' : '独占';
   const prefix = status === 'released' ? '[已释放]' : '';
-  return prefix + '[' + (memberName || '成员') + '·' + tag + '] ' + (title || 'Antigravity 使用');
+  const pct = typeof progress === 'number' && !isNaN(progress) && progress > 0
+    ? '·' + Math.max(0, Math.min(100, Math.round(progress))) + '%'
+    : '';
+  const suffix = milestone ? ' ◆' : '';
+  return prefix + '[' + (memberName || '成员') + '·' + tag + pct + '] ' + (title || 'Antigravity 使用') + suffix;
 }
 
 function serializeEvent(ev) {
@@ -74,21 +138,67 @@ function serializeEvent(ev) {
   let memberName = (meta && meta.memberName) || fallbackMember;
   let tier = (meta && meta.tier) || 'exclusive';
   let status = (meta && meta.status) || 'booked';
-  let memberColor = (meta && meta.memberColor) || '#3b82f6';
+  let memberColor = (meta && meta.memberColor) || '';
+  let accent = (meta && meta.accent) || '';
   let modelHint = (meta && meta.modelHint) || '';
+  let progress = meta ? clampProgressValue(meta.progress) : undefined;
+  let milestone = meta ? Boolean(meta.milestone) : false;
 
   if (isManaged && meta.title) {
     title = meta.title;
   } else if (!isManaged) {
-    // 兼容在手机 Google 日历直接创建的事件
-    const m = rawTitle.match(/^\[([^\]]+)\]\s*(.+)$/);
-    if (m) {
-      memberName = m[1];
-      title = m[2];
+    // 兼容在手机/网页 Google 日历直接创建的事件：[成员·轻度·60%] 任务名 ◆
+    let rest = rawTitle.trim();
+    if (rest.indexOf('[已释放]') === 0) {
+      status = 'released';
+      rest = rest.slice('[已释放]'.length).trim();
     }
+    const m = rest.match(/^\[([^\]]+)\]\s*(.+)$/);
+    if (m) {
+      const parts = m[1].split(/[·|\/]/).map(function (s) { return s.trim(); }).filter(Boolean);
+      if (parts.length > 0) memberName = parts[0];
+      for (let i = 1; i < parts.length; i++) {
+        const p = parts[i];
+        if (p === '轻度' || p.toLowerCase() === 'shared') tier = 'shared';
+        else if (p === '独占' || p.toLowerCase() === 'exclusive') tier = 'exclusive';
+        else if (/^\d{1,3}%$/.test(p)) progress = clampProgressValue(parseInt(p, 10));
+      }
+      rest = m[2].trim();
+    }
+    if (/[◆◇]\s*$/.test(rest) || /#milestone\b/i.test(rest) || /\[里程碑\]/.test(rest)) {
+      milestone = true;
+      rest = rest.replace(/[◆◇]\s*$/, '').replace(/#milestone\b/ig, '').replace(/\[里程碑\]/g, '').trim();
+    }
+    if (progress === undefined) {
+      const titlePct = rest.match(/\b(\d{1,3})%\s*$/);
+      if (titlePct) {
+        progress = clampProgressValue(parseInt(titlePct[1], 10));
+        rest = rest.slice(0, titlePct.index).trim();
+      }
+    }
+    if (!milestone && (/#milestone\b/i.test(cleanNotes) || /\[里程碑\]/.test(cleanNotes))) {
+      milestone = true;
+    }
+    if (progress === undefined) {
+      const descPct = cleanNotes.match(/(?:进度|progress)\s*[:：]\s*(\d{1,3})%/i);
+      if (descPct) progress = clampProgressValue(parseInt(descPct[1], 10));
+    }
+    title = rest || rawTitle;
+
+    // 尝试根据 Google 日历原生颜色推导语义色板
+    try {
+      const gAccent = ev.getColor ? googleEventColorToAccent(ev.getColor()) : null;
+      if (gAccent) {
+        accent = gAccent;
+        memberColor = ACCENT_HEX_MAP[gAccent];
+      }
+    } catch (err) {}
   }
 
-  return {
+  accent = resolveAccentName(accent, memberColor);
+  if (!memberColor) memberColor = ACCENT_HEX_MAP[accent] || '#0ea5e9';
+
+  const result = {
     id: ev.getId(),
     title: title,
     rawTitle: rawTitle,
@@ -97,19 +207,23 @@ function serializeEvent(ev) {
     allDay: ev.isAllDayEvent(),
     memberName: memberName,
     memberColor: memberColor,
+    accent: accent,
     tier: tier,
     status: status,
     modelHint: modelHint,
     notes: cleanNotes,
+    milestone: milestone,
     source: isManaged ? 'plugin' : 'google-calendar',
     updatedAt: ev.getLastUpdated ? ev.getLastUpdated().toISOString() : new Date().toISOString(),
   };
+  if (progress !== undefined) result.progress = progress;
+  return result;
 }
 
 function handleList(cal, startIso, endIso) {
   const now = new Date();
-  const start = startIso ? new Date(startIso) : new Date(now.getTime() - 7 * 86400000);
-  const end = endIso ? new Date(endIso) : new Date(now.getTime() + 14 * 86400000);
+  const start = startIso ? new Date(startIso) : new Date(now.getTime() - 14 * 86400000);
+  const end = endIso ? new Date(endIso) : new Date(now.getTime() + 70 * 86400000);
   const events = cal.getEvents(start, end);
   return {
     ok: true,
@@ -121,22 +235,26 @@ function handleList(cal, startIso, endIso) {
 }
 
 function handleCreate(cal, body) {
-  const start = new Date(body.start);
-  const end = new Date(body.end);
+  const start = new Date(normalizeTime24Iso(body.start));
+  const end = new Date(normalizeTime24Iso(body.end));
   if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) {
     throw new Error('无效的预约起止时间');
   }
 
+  const allDay = Boolean(body.allDay);
   const tier = body.tier === 'shared' ? 'shared' : 'exclusive';
   const status = body.status || 'booked';
   const memberName = String(body.memberName || '成员').trim();
   const title = String(body.title || 'Antigravity 使用').trim();
-  const memberColor = String(body.memberColor || '#3b82f6');
+  const accent = resolveAccentName(body.accent, body.memberColor);
+  const memberColor = String(body.memberColor || ACCENT_HEX_MAP[accent]);
   const modelHint = String(body.modelHint || '').trim();
   const notes = String(body.notes || '').trim();
+  const progress = clampProgressValue(body.progress);
+  const milestone = Boolean(body.milestone);
 
-  // 服务端防重度撞车二次校验（除非显式 force=true）
-  if (!body.force) {
+  // 服务端防重度撞车二次校验（全天排期与显式 force=true 除外）
+  if (!body.force && !allDay) {
     const overlapping = cal.getEvents(start, end).map(serializeEvent).filter(function (e) {
       return e.status !== 'released' && !e.allDay;
     });
@@ -157,14 +275,27 @@ function handleCreate(cal, body) {
     v: 1,
     memberName: memberName,
     memberColor: memberColor,
+    accent: accent,
     tier: tier,
     status: status,
     title: title,
     modelHint: modelHint,
+    milestone: milestone,
   };
-  const calTitle = buildCalendarTitle(memberName, tier, title, status);
+  if (progress !== undefined) meta.progress = progress;
+
+  const calTitle = buildCalendarTitle(memberName, tier, title, status, progress, milestone);
   const description = buildDescription(notes, meta);
-  const created = cal.createEvent(calTitle, start, end, { description: description });
+  let created;
+  if (allDay) {
+    const diffDays = Math.round((end.getTime() - start.getTime()) / 86400000);
+    created = diffDays > 1
+      ? cal.createAllDayEvent(calTitle, start, end, { description: description })
+      : cal.createAllDayEvent(calTitle, start, { description: description });
+  } else {
+    created = cal.createEvent(calTitle, start, end, { description: description });
+  }
+  applyEventColorSafe(created, accent);
 
   return {
     ok: true,
@@ -181,33 +312,51 @@ function handleUpdate(cal, body) {
   if (!ev) throw new Error('找不到对应的日历事件（可能已被他人删除）');
 
   const current = serializeEvent(ev);
-  const start = body.start ? new Date(body.start) : new Date(current.start);
-  const end = body.end ? new Date(body.end) : new Date(current.end);
+  const start = body.start ? new Date(normalizeTime24Iso(body.start)) : new Date(current.start);
+  const end = body.end ? new Date(normalizeTime24Iso(body.end)) : new Date(current.end);
   if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) {
     throw new Error('无效的起止时间');
   }
 
+  const allDay = body.allDay !== undefined ? Boolean(body.allDay) : Boolean(current.allDay);
   const memberName = body.memberName !== undefined ? String(body.memberName).trim() : current.memberName;
   const memberColor = body.memberColor !== undefined ? String(body.memberColor) : current.memberColor;
+  const accent = resolveAccentName(body.accent !== undefined ? body.accent : current.accent, memberColor);
   const tier = body.tier !== undefined ? (body.tier === 'shared' ? 'shared' : 'exclusive') : current.tier;
   const status = body.status !== undefined ? String(body.status) : current.status;
   const title = body.title !== undefined ? String(body.title).trim() : current.title;
   const modelHint = body.modelHint !== undefined ? String(body.modelHint).trim() : current.modelHint;
   const notes = body.notes !== undefined ? String(body.notes).trim() : current.notes;
+  const progress = body.progress === null
+    ? undefined
+    : body.progress !== undefined
+      ? clampProgressValue(body.progress)
+      : current.progress;
+  const milestone = body.milestone !== undefined ? Boolean(body.milestone) : Boolean(current.milestone);
 
   const meta = {
     v: 1,
     memberName: memberName,
     memberColor: memberColor,
+    accent: accent,
     tier: tier,
     status: status,
     title: title,
     modelHint: modelHint,
+    milestone: milestone,
   };
+  if (progress !== undefined) meta.progress = progress;
 
-  ev.setTime(start, end);
-  ev.setTitle(buildCalendarTitle(memberName, tier, title, status));
+  if (allDay) {
+    const diffDays = Math.round((end.getTime() - start.getTime()) / 86400000);
+    if (diffDays > 1 && ev.setAllDayDates) ev.setAllDayDates(start, end);
+    else if (ev.setAllDayDate) ev.setAllDayDate(start);
+  } else {
+    ev.setTime(start, end);
+  }
+  ev.setTitle(buildCalendarTitle(memberName, tier, title, status, progress, milestone));
   ev.setDescription(buildDescription(notes, meta));
+  applyEventColorSafe(ev, accent);
 
   return {
     ok: true,
@@ -228,7 +377,7 @@ function handleRelease(cal, body) {
 
   // 如果已经开始且尚未结束，把结束时间提前到当前时刻（至少保留 1 分钟以便记录）
   let newEnd = origEnd;
-  if (now > start && now < origEnd) {
+  if (!current.allDay && now > start && now < origEnd) {
     newEnd = new Date(Math.max(start.getTime() + 60000, now.getTime()));
   }
 

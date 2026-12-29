@@ -304,10 +304,16 @@ textarea.input {
   max-width: 440px;
   max-height: 90vh;
   overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   border: 1px solid var(--line-2);
   border-radius: 8px;
   background: var(--bg);
   padding: 14px;
+}
+.modal::-webkit-scrollbar {
+  display: none;
+  width: 0;
 }
 .modal-head {
   display: flex;

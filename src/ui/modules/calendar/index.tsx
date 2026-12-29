@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import type { BookingTier, CalendarBooking } from '../../../shared/calendar.js';
 import { useDashboard } from '../../core/context.js';
-import { CalendarView } from './CalendarView.js';
+import { CalendarView, type CreateCalendarPayload, type UpdateCalendarPayload } from './CalendarView.js';
 
 type MutRes = { ok: boolean; conflict?: boolean; conflicts?: CalendarBooking[]; error?: string; event?: CalendarBooking };
 
-/** 日历模块入口：把工具调用接到原有的周历视图上 */
+/** 日历模块入口：把工具调用接到 ProjectTimeline 双尺度时间轴视图 */
 export const CalendarModuleView: React.FC = () => {
   const { snapshot, callTool, refresh, toast, navigate } = useDashboard();
   const [busy, setBusy] = useState(false);
@@ -25,30 +25,30 @@ export const CalendarModuleView: React.FC = () => {
 
   return (
     <div className="calendar-module">
-    <CalendarView
-      events={cal.events}
-      mode={cal.mode}
-      calendarName={cal.calendarName}
-      connected={cal.connected}
-      error={cal.error}
-      settings={{
-        memberName: snapshot.settings.memberName,
-        memberColor: snapshot.settings.memberColor,
-        defaultTier: snapshot.settings.calendar.defaultTier as BookingTier,
-      }}
-      busy={busy}
-      openCreateSignal={0}
-      onRefresh={async (rangeStart, rangeEnd) => {
-        setBusy(true);
-        await refresh({ only: ['calendar'], remote: true, rangeStart, rangeEnd });
-        setBusy(false);
-      }}
-      onCreate={(p) => mutate('create_calendar_booking', p, '已申请时段')}
-      onUpdate={(p) => mutate('update_calendar_booking', p, '预约已更新')}
-      onRelease={async (id) => void (await mutate('update_calendar_booking', { id, releaseEarly: true }, '已提前释放'))}
-      onDelete={async (id) => void (await mutate('delete_calendar_booking', { id }, '预约已取消'))}
-      onGoSettings={() => navigate({ name: 'module', moduleId: 'settings' })}
-    />
+      <CalendarView
+        events={cal.events}
+        mode={cal.mode}
+        calendarName={cal.calendarName}
+        connected={cal.connected}
+        error={cal.error}
+        settings={{
+          memberName: snapshot.settings.memberName,
+          memberColor: snapshot.settings.memberColor,
+          defaultTier: snapshot.settings.calendar.defaultTier as BookingTier,
+        }}
+        busy={busy}
+        openCreateSignal={0}
+        onRefresh={async (rangeStart, rangeEnd) => {
+          setBusy(true);
+          await refresh({ only: ['calendar'], remote: true, rangeStart, rangeEnd });
+          setBusy(false);
+        }}
+        onCreate={(p: CreateCalendarPayload) => mutate('create_calendar_booking', { ...p }, '已创建日程')}
+        onUpdate={(p: UpdateCalendarPayload) => mutate('update_calendar_booking', { ...p }, '日程已更新')}
+        onRelease={async (id) => void (await mutate('update_calendar_booking', { id, releaseEarly: true }, '已提前释放'))}
+        onDelete={async (id) => void (await mutate('delete_calendar_booking', { id }, '日程已删除'))}
+        onGoSettings={() => navigate({ name: 'module', moduleId: 'settings' })}
+      />
     </div>
   );
 };

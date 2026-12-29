@@ -21457,7 +21457,7 @@ var EMPTY_COMPLETION_RESULT = {
 import { Response, SidecarApp } from "sidecar_sdk";
 
 // src/shared/version.ts
-var APP_VERSION = "1.2.0";
+var APP_VERSION = "1.3.0";
 var GITHUB_REPO = "Consyllus/trailboard";
 
 // src/server/core/env.ts
@@ -22177,6 +22177,24 @@ var AppsScriptCalendarAdapter = class {
   }
 };
 
+// src/shared/calendar.ts
+var TIMELINE_ACCENT_COLORS = {
+  sky: "#0ea5e9",
+  violet: "#8b5cf6",
+  amber: "#f59e0b",
+  emerald: "#10b981",
+  rose: "#f43f5e"
+};
+function resolveTimelineAccent(accent, color) {
+  if (accent && accent in TIMELINE_ACCENT_COLORS) return accent;
+  const c = (color || "").trim().toLowerCase();
+  if (c === "#8b5cf6" || c === "#6366f1" || c === "#a855f7") return "violet";
+  if (c === "#f59e0b" || c === "#eab308" || c === "#f97316") return "amber";
+  if (c === "#10b981" || c === "#22c55e" || c === "#14b8a6") return "emerald";
+  if (c === "#f43f5e" || c === "#ec4899" || c === "#ef4444") return "rose";
+  return "sky";
+}
+
 // src/server/modules/calendar/adapters/types.ts
 function findHardConflicts(existing, startIso, endIso, tier, excludeId) {
   const s = new Date(startIso).getTime();
@@ -22198,6 +22216,13 @@ function releasedEnd(startIso, endIso) {
 }
 
 // src/server/modules/calendar/adapters/local-adapter.ts
+function clampProgress(value) {
+  if (typeof value !== "number" || Number.isNaN(value)) return void 0;
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+function normalizeTime24(iso) {
+  return String(iso || "").replace(/([T\s])24:00(:00(\.000)?)?(?=$|[Zz]|[+-]\d{2}:?\d{2})/, "$123:59$2");
+}
 var LocalCalendarAdapter = class {
   constructor(store) {
     this.store = store;
@@ -22219,14 +22244,16 @@ var LocalCalendarAdapter = class {
     return { mode: "local", connected: true, calendarId: "local-preview", calendarName: "\u672C\u5730\u9884\u89C8\u6A21\u5F0F", events };
   }
   async createEvent(input) {
-    const s = new Date(input.start);
-    const e = new Date(input.end);
+    const startNorm = normalizeTime24(input.start);
+    const endNorm = normalizeTime24(input.end);
+    const s = new Date(startNorm);
+    const e = new Date(endNorm);
     if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime()) || e <= s) {
       return { ok: false, error: "\u65E0\u6548\u7684\u9884\u7EA6\u8D77\u6B62\u65F6\u95F4\uFF08\u7ED3\u675F\u65F6\u95F4\u5FC5\u987B\u665A\u4E8E\u5F00\u59CB\u65F6\u95F4\uFF09" };
     }
     const all = this.store.load();
-    if (!input.force) {
-      const conflicts = findHardConflicts(all, input.start, input.end, input.tier);
+    if (!input.force && !input.allDay) {
+      const conflicts = findHardConflicts(all, startNorm, endNorm, input.tier);
       if (conflicts.length) {
         return {
           ok: false,
@@ -22236,17 +22263,22 @@ var LocalCalendarAdapter = class {
         };
       }
     }
+    const accent = resolveTimelineAccent(input.accent, input.memberColor);
     const created = {
       id: makeId("loc"),
       title: input.title.trim() || "Antigravity \u4F7F\u7528",
       start: s.toISOString(),
       end: e.toISOString(),
+      allDay: Boolean(input.allDay),
       memberName: input.memberName.trim() || "\u6210\u5458",
-      memberColor: input.memberColor || "#3b82f6",
+      memberColor: input.memberColor || TIMELINE_ACCENT_COLORS[accent],
       tier: input.tier,
       status: "booked",
       modelHint: (input.modelHint || "").trim(),
       notes: (input.notes || "").trim(),
+      progress: clampProgress(input.progress),
+      milestone: Boolean(input.milestone),
+      accent,
       source: "local",
       updatedAt: (/* @__PURE__ */ new Date()).toISOString()
     };
@@ -22259,17 +22291,23 @@ var LocalCalendarAdapter = class {
     if (idx === -1) return { ok: false, error: "\u627E\u4E0D\u5230\u8BE5\u9884\u7EA6\u8BB0\u5F55" };
     const prev = all[idx];
     const pick2 = (v, fallback) => v !== void 0 ? v : fallback;
+    const nextColor = pick2(input.memberColor, prev.memberColor);
+    const nextAccent = input.accent !== void 0 ? resolveTimelineAccent(input.accent, nextColor) : input.memberColor !== void 0 ? resolveTimelineAccent(void 0, nextColor) : prev.accent ?? resolveTimelineAccent(void 0, prev.memberColor);
     const next = {
       ...prev,
       title: pick2(input.title?.trim(), prev.title),
-      start: input.start !== void 0 ? new Date(input.start).toISOString() : prev.start,
-      end: input.end !== void 0 ? new Date(input.end).toISOString() : prev.end,
+      start: input.start !== void 0 ? new Date(normalizeTime24(input.start)).toISOString() : prev.start,
+      end: input.end !== void 0 ? new Date(normalizeTime24(input.end)).toISOString() : prev.end,
+      allDay: pick2(input.allDay, prev.allDay),
       memberName: pick2(input.memberName?.trim(), prev.memberName),
-      memberColor: pick2(input.memberColor, prev.memberColor),
+      memberColor: nextColor,
       tier: pick2(input.tier, prev.tier),
       status: pick2(input.status, prev.status),
       modelHint: pick2(input.modelHint?.trim(), prev.modelHint),
       notes: pick2(input.notes?.trim(), prev.notes),
+      progress: input.progress === null ? void 0 : input.progress !== void 0 ? clampProgress(input.progress) : prev.progress,
+      milestone: pick2(input.milestone, prev.milestone),
+      accent: nextAccent,
       updatedAt: (/* @__PURE__ */ new Date()).toISOString()
     };
     if (new Date(next.end) <= new Date(next.start)) return { ok: false, error: "\u7ED3\u675F\u65F6\u95F4\u5FC5\u987B\u665A\u4E8E\u5F00\u59CB\u65F6\u95F4" };
@@ -22307,13 +22345,14 @@ var LocalBookingStore = class {
 };
 
 // src/server/modules/calendar/tools.ts
+var accentEnum = external_exports.enum(["sky", "violet", "amber", "emerald", "rose"]);
 function defaultRange() {
   const now = /* @__PURE__ */ new Date();
   const start = new Date(now);
-  start.setDate(now.getDate() - 7);
+  start.setDate(now.getDate() - 14);
   start.setHours(0, 0, 0, 0);
   const end = new Date(now);
-  end.setDate(now.getDate() + 21);
+  end.setDate(now.getDate() + 70);
   end.setHours(23, 59, 59, 999);
   return { rangeStart: start.toISOString(), rangeEnd: end.toISOString() };
 }
@@ -22321,10 +22360,10 @@ function registerCalendarTools(tools, settings, adapter) {
   tools.register({
     name: "list_calendar_bookings",
     title: "\u67E5\u8BE2\u5171\u4EAB\u989D\u5EA6\u65E5\u5386",
-    description: "\u67E5\u8BE2\u6307\u5B9A\u65F6\u95F4\u8303\u56F4\u5185\u7684\u5171\u4EAB\u989D\u5EA6\u9884\u7EA6\uFF08\u5DF2\u914D\u7F6E Google \u65E5\u5386\u65F6\u8D70 Apps Script\uFF0C\u5426\u5219\u4E3A\u672C\u5730\u9884\u89C8\uFF09\u3002",
+    description: "\u67E5\u8BE2\u6307\u5B9A\u65F6\u95F4\u8303\u56F4\u5185\u7684\u5171\u4EAB\u989D\u5EA6\u9884\u7EA6\u4E0E\u65F6\u95F4\u8F74\u6392\u671F\uFF08\u5DF2\u914D\u7F6E Google \u65E5\u5386\u65F6\u8D70 Apps Script\uFF0C\u5426\u5219\u4E3A\u672C\u5730\u9884\u89C8\uFF09\u3002",
     input: {
-      rangeStart: external_exports.string().optional().describe("\u8D77\u59CB ISO \u65F6\u95F4\uFF0C\u9ED8\u8BA4\u524D 7 \u5929"),
-      rangeEnd: external_exports.string().optional().describe("\u7ED3\u675F ISO \u65F6\u95F4\uFF0C\u9ED8\u8BA4\u540E 21 \u5929")
+      rangeStart: external_exports.string().optional().describe("\u8D77\u59CB ISO \u65F6\u95F4\uFF0C\u9ED8\u8BA4\u524D 14 \u5929"),
+      rangeEnd: external_exports.string().optional().describe("\u7ED3\u675F ISO \u65F6\u95F4\uFF0C\u9ED8\u8BA4\u540E 70 \u5929")
     },
     handler: async (args) => {
       const def = defaultRange();
@@ -22332,11 +22371,13 @@ function registerCalendarTools(tools, settings, adapter) {
       const rangeEnd = args.rangeEnd || def.rangeEnd;
       const res = await adapter().listEvents(rangeStart, rangeEnd);
       if (!res.connected) return ok(`\u8BFB\u53D6\u5171\u4EAB\u65E5\u5386\u5931\u8D25\uFF1A${res.error}`, { ...res, rangeStart, rangeEnd });
-      const lines = res.events.slice(0, 20).map(
-        (e) => `- [${e.memberName}\xB7${e.tier === "shared" ? "\u8F7B\u5EA6" : "\u72EC\u5360"}${e.status === "released" ? "\xB7\u5DF2\u91CA\u653E" : ""}] ${e.title} (${e.start} ~ ${e.end})`
-      );
-      return ok(`\u65E5\u5386\uFF08${res.calendarName || res.mode}\uFF09\u5171 ${res.events.length} \u6761\u9884\u7EA6\uFF1A
-${lines.join("\n") || "\u6682\u65E0\u9884\u7EA6"}`, {
+      const lines = res.events.slice(0, 30).map((e) => {
+        const pct = typeof e.progress === "number" ? `\xB7${e.progress}%` : "";
+        const ms = e.milestone ? " \u25C6" : "";
+        return `- [${e.memberName}\xB7${e.tier === "shared" ? "\u8F7B\u5EA6" : "\u72EC\u5360"}${e.status === "released" ? "\xB7\u5DF2\u91CA\u653E" : ""}${pct}] ${e.title}${ms} (${e.start} ~ ${e.end})`;
+      });
+      return ok(`\u65E5\u5386\uFF08${res.calendarName || res.mode}\uFF09\u5171 ${res.events.length} \u6761\u8BB0\u5F55\uFF1A
+${lines.join("\n") || "\u6682\u65E0\u8BB0\u5F55"}`, {
         ...res,
         rangeStart,
         rangeEnd
@@ -22345,25 +22386,31 @@ ${lines.join("\n") || "\u6682\u65E0\u9884\u7EA6"}`, {
   });
   tools.register({
     name: "create_calendar_booking",
-    title: "\u7533\u8BF7\u989D\u5EA6\u65F6\u6BB5",
-    description: "\u5728\u5171\u4EAB\u65E5\u5386\u4E0A\u7533\u8BF7\u4E00\u4E2A\u4F7F\u7528\u65F6\u6BB5\uFF0C\u9ED8\u8BA4\u68C0\u6D4B\u72EC\u5360\u51B2\u7A81\u3002",
+    title: "\u7533\u8BF7\u989D\u5EA6\u65F6\u6BB5 / \u521B\u5EFA\u65F6\u95F4\u8F74\u65E5\u7A0B",
+    description: "\u5728\u5171\u4EAB\u65E5\u5386\u4E0A\u521B\u5EFA\u5C0F\u65F6\u7EA7\u9884\u7EA6\u6216\u8DE8\u5929\u6392\u671F\uFF0C\u652F\u6301\u8FDB\u5EA6\u3001\u91CC\u7A0B\u7891\u4E0E\u8272\u677F\uFF0C\u9ED8\u8BA4\u68C0\u6D4B\u72EC\u5360\u51B2\u7A81\u3002",
     input: {
       title: external_exports.string().min(1),
       start: external_exports.string().describe("\u5F00\u59CB\u65F6\u95F4\uFF08ISO 8601\uFF09"),
       end: external_exports.string().describe("\u7ED3\u675F\u65F6\u95F4\uFF08ISO 8601\uFF09"),
+      allDay: external_exports.boolean().optional().describe("\u662F\u5426\u4E3A\u5168\u5929/\u8DE8\u5929\u6392\u671F\uFF08\u5168\u5929\u6392\u671F\u4E0D\u89E6\u53D1\u5C0F\u65F6\u7EA7\u72EC\u5360\u51B2\u7A81\uFF09"),
       memberName: external_exports.string().optional(),
       memberColor: external_exports.string().optional(),
       tier: external_exports.enum(["exclusive", "shared"]).optional().describe("exclusive=\u91CD\u5EA6\u72EC\u5360\uFF0Cshared=\u8F7B\u5EA6\u5171\u7528"),
       modelHint: external_exports.string().optional(),
       notes: external_exports.string().optional(),
+      progress: external_exports.number().min(0).max(100).nullable().optional().describe("\u5B8C\u6210\u8FDB\u5EA6 0-100\uFF0C\u4F20 null \u6216\u7701\u7565\u8868\u793A\u65E0\u8FDB\u5EA6"),
+      milestone: external_exports.boolean().optional().describe("\u662F\u5426\u6807\u8BB0\u4E3A\u91CC\u7A0B\u7891"),
+      accent: accentEnum.optional().describe("\u65F6\u95F4\u8F74\u8272\u677F\uFF1Asky / violet / amber / emerald / rose"),
       force: external_exports.boolean().optional().describe("\u5FFD\u7565\u51B2\u7A81\u5F3A\u5236\u9884\u7EA6")
     },
     handler: async (args) => {
       const s = settings.get();
+      const accent = resolveTimelineAccent(args.accent, args.memberColor || s.memberColor);
       const res = await adapter().createEvent({
         ...args,
         memberName: args.memberName || resolveMemberName(s.memberName),
-        memberColor: args.memberColor || s.memberColor,
+        memberColor: args.memberColor || TIMELINE_ACCENT_COLORS[accent],
+        accent,
         tier: args.tier || s.calendar.defaultTier
       });
       const text = res.ok ? `\u5DF2\u9884\u7EA6\uFF1A[${res.event?.memberName}] ${res.event?.title} (${res.event?.start} ~ ${res.event?.end})` : `${res.conflict ? "\u9884\u7EA6\u51B2\u7A81" : "\u9884\u7EA6\u5931\u8D25"}\uFF1A${res.error}`;
@@ -22373,19 +22420,23 @@ ${lines.join("\n") || "\u6682\u65E0\u9884\u7EA6"}`, {
   tools.register({
     name: "update_calendar_booking",
     title: "\u4FEE\u6539\u6216\u63D0\u524D\u91CA\u653E\u9884\u7EA6",
-    description: "\u4FEE\u6539\u9884\u7EA6\u7684\u65F6\u95F4\u3001\u6807\u9898\u3001\u6863\u4F4D\u3001\u5907\u6CE8\uFF0C\u6216 releaseEarly=true \u63D0\u524D\u91CA\u653E\u5269\u4F59\u65F6\u6BB5\u3002",
+    description: "\u4FEE\u6539\u9884\u7EA6\u7684\u65F6\u95F4\u3001\u6807\u9898\u3001\u6863\u4F4D\u3001\u8FDB\u5EA6\u3001\u91CC\u7A0B\u7891\u3001\u8272\u677F\u3001\u5907\u6CE8\uFF0C\u6216 releaseEarly=true \u63D0\u524D\u91CA\u653E\u5269\u4F59\u65F6\u6BB5\u3002",
     input: {
       id: external_exports.string().min(1),
       releaseEarly: external_exports.boolean().optional(),
       title: external_exports.string().optional(),
       start: external_exports.string().optional(),
       end: external_exports.string().optional(),
+      allDay: external_exports.boolean().optional(),
       memberName: external_exports.string().optional(),
       memberColor: external_exports.string().optional(),
       tier: external_exports.enum(["exclusive", "shared"]).optional(),
       status: external_exports.enum(["booked", "active", "released"]).optional(),
       modelHint: external_exports.string().optional(),
-      notes: external_exports.string().optional()
+      notes: external_exports.string().optional(),
+      progress: external_exports.number().min(0).max(100).nullable().optional(),
+      milestone: external_exports.boolean().optional(),
+      accent: accentEnum.optional()
     },
     handler: async ({ releaseEarly, ...patch }) => {
       const res = releaseEarly ? await adapter().releaseEvent(patch.id) : await adapter().updateEvent(patch);
